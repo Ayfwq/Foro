@@ -24,7 +24,7 @@ const banner = {
             </el-dropdown>
             <el-dropdown @command="handleCommand">
               <span class="el-dropdown-link" style="cursor: pointer; font-weight: 600; color: #0f172a; display: flex; align-items: center; gap: 6px;">
-                  <i class="el-icon-user-solid" style="color: #0d9488;"></i> {{user.name || '管理员'}}
+                  <i class="el-icon-user-solid" style="color: #0d9488;"></i> {{user.username || '用户'}}
               </span>
               <el-dropdown-menu slot="dropdown">
                   <el-dropdown-item command="1">退出登录</el-dropdown-item>
@@ -40,12 +40,11 @@ const banner = {
     }
   },
   created() {
-    // 判断是否登录
-    if (!util.isLogin()) {
-      // 未登录则自动以演示管理员身份进入
-      util.store.set("user-info", { userId: 1, name: "坊市首席掌柜", username: "admin", token: "demo-token" });
+    if (!util.isLogin() || !sessionStorage.getItem("token")) {
+      location.href = "/login.html";
+      return;
     }
-    this.user = util.store.get("user-info") || { name: "坊市管理员", username: "admin" }
+    this.user = util.store.get("user-info") || {};
   },
   methods: {
     handleCommand(i) {

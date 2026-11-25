@@ -4,11 +4,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>坊市 Foro · 唐长安西市好物精选</title>
+  <title>坊市 Foro · 精选好物</title>
   <link rel="shortcut icon" href="./favicon.ico">
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link rel="stylesheet" href="./css/shop.css?v=2.3">
-  <link rel="stylesheet" href="./css/home.css?v=2.3">
+  <link rel="stylesheet" href="./css/home.css?v=2.4">
   <style>
     .h-arrow {
       position: absolute !important;
@@ -174,7 +174,7 @@
           <p v-else>登录后可同步购物车与订单</p>
           <div class="h-user-btns" v-if="!user">
             <a class="solid" href="/login.html">登录</a>
-            <a class="plain" href="/login.html">注册</a>
+            <a class="plain" href="/login.html?mode=register">注册</a>
           </div>
           <div class="h-user-btns" v-else>
             <a class="solid" href="/cart.html">购物车</a>
@@ -335,7 +335,7 @@
       <div class="h-foot-bar">
         <div>
           <span>坊市 Foro</span>
-          <span>唐长安西市 · 线上分号</span>
+          <span>坊市 · 精选好物</span>
           <span>课程演示项目</span>
         </div>
         <div>© 2024 坊市 Foro · 仅供学习交流</div>
@@ -347,7 +347,7 @@
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
+<script src="./js/top.js?v=2.4"></script>
 
 <script>
   var indexVm = new Vue({
@@ -368,9 +368,9 @@
         hotwords: ["手机", "笔记本电脑", "家用电器", "卫衣", "吹风机", "咖啡"],
         slides: [
           {
-            tag: "坊市首发 · 西市好物",
-            title: '八万件精选好物，<b>次日可达</b>',
-            desc: "全场满 99 减 30，融唐风古意与数智电商，支持 7 天无理由退换。",
+            tag: "坊市精选 · 发现好物",
+            title: '发现好物，<b>点亮生活</b>',
+            desc: "从日常所需到心仪之选，在坊市慢慢发现。",
             btn: "立即逛逛",
             link: "/search.html",
             img: "./img/banner_launch.jpg"
@@ -427,7 +427,7 @@
           }
         ],
         notices: [
-          "满 99 减 30，长安西市包邮进行中",
+          "发现更多精选好物",
           "数码新品首发，下单立减专属礼遇",
           "会员尊享日开启，全场九折特惠"
         ],
@@ -440,7 +440,7 @@
           {
             icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
             title: "极速配送",
-            desc: "西市现货 · 次日必达"
+            desc: "精选好物 · 用心挑选"
           },
           {
             icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',

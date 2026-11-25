@@ -2,6 +2,7 @@
    依赖 shop.css（设计令牌 f-* 基础件） */
 
 /* ---------- 头部变体：搜索框下带热词 ---------- */
+.f-header { background: #fff; border-bottom: 1px solid #e8efec; }
 .f-header-lg .f-wrap { height: 88px; }
 
 .f-hotwords {
@@ -47,8 +48,9 @@
 /* 左侧分类导航 */
 .h-cats {
     background: #fff;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+    border: 1px solid #e6eeea;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(18, 62, 47, .035);
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -86,7 +88,7 @@
 /* 中间轮播 */
 .h-banner {
     position: relative;
-    border-radius: var(--radius);
+    border-radius: 16px;
     overflow: hidden;
     min-height: 410px;
     box-shadow: var(--shadow);

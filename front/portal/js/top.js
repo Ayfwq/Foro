@@ -3,9 +3,9 @@ const topApp = {
   <div class="f-topbar">
     <div class="f-wrap">
       <ul class="f-links">
-        <li><span class="f-top-badge">🏛️ 唐长安西市 · 线上分号</span></li>
+        <li><span class="f-top-badge">坊市 FORO</span></li>
         <li v-if="!user"><a href="/login.html">请登录</a></li>
-        <li v-if="!user"><a href="/login.html">免费注册</a></li>
+        <li v-if="!user"><a href="/login.html?mode=register">免费注册</a></li>
         <li v-else>欢迎您&nbsp;<b class="f-user">{{ user.username }}</b></li>
         <li v-if="user"><a href="#" @click.prevent="util.logout()">退出登录</a></li>
       </ul>

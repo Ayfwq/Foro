@@ -212,6 +212,23 @@ Feign 客户端通过 `fallbackFactory` 提供降级实现，下游异常时返�
 
 ## 快速开始
 
+### 使用 Docker Compose 在本机启动
+
+在 PowerShell 里从仓库根目录执行一次准备脚本。将 `-SqlSource` 改为包含五份 `hm-*.sql` 的课程资料目录。需要 Docker Desktop、Compose 和 JDK 提供的 `keytool`。
+
+```powershell
+.\deploy\prepare-local.ps1 -SqlSource 'D:\BaiduNetdiskDownload\Sprintcloud_Learn_Data\CloudLearn'
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps
+```
+
+准备脚本只修改副本里的数据库名，生成 `deploy/mysql-init/foro-*.sql`，并在缺少本地凭据时生成 `.env` 和 `.secrets/foro.jks`。这些文件只在本机保留。用户库采用 `hm-user.sql`，因为它同时包含用户表和地址表。资料中的 `user.sql` 只包含用户表。`nacos.sql` 是供 Nacos 使用外部 MySQL 时导入的旧表结构和角色数据。本 Compose 使用 Nacos 单机内置存储，由 `nacos-init` 发布仓库的配置和路由，因此无需导入 `nacos.sql`。
+
+启动后访问 [商城](http://localhost:18080)、[管理后台](http://localhost:18081) 或 [运营端](http://localhost:18082)。网关绑定在 `localhost:8080`，Nacos 控制台绑定在 `localhost:8848/nacos`，RabbitMQ 管理页绑定在 `localhost:15672`。这些入口用于本机开发。Seata 客户端在 Compose 中显式关闭，Sentinel 控制台没有部署。
+
+首次部署时，MySQL 导入和 Nacos 配置发布可以并行。两者完成后才会启动业务服务，最后启动网关和 Nginx。可用 `docker compose logs mysql nacos-init` 查看初始化结果。课程 SQL 带有演示数据，限本地使用。MySQL、Nacos、RabbitMQ 的数据和 Java 服务的文件日志分别保存在命名卷中。Nginx 的配置与静态文件通过只读挂载提供。MySQL 已有卷不会自动重跑导入。`docker compose down` 会保留数据卷。再次拉起时会保留 Nacos 中现有的配置。确实要以仓库配置覆盖现有内容时，设置 `NACOS_REPLACE_CONFIGS=true` 后运行 `docker compose run --rm nacos-init`。
+
 ### 环境要求
 
 | 组件 | 版本 |

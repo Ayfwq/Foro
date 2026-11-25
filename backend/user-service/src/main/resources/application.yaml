@@ -1,5 +1,8 @@
 server:
   port: 8085
+logging:
+  level:
+    com.foro.user.mapper.UserMapper: INFO
 foro:
   jwt:
     location: ${FORO_JWT_KEYSTORE}

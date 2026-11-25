@@ -12,7 +12,7 @@ axios.interceptors.request.use(
 axios.interceptors.response.use(
   response => response.data,
   err => {
-    if (err.response && err.response.status === 401) {
+    if (err.response && err.response.status === 401 && err.config.url !== '/users/login') {
       // 认证失败，需要重新登录
       sessionStorage.removeItem("user-info")
       sessionStorage.removeItem("token")

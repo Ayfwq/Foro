@@ -3,6 +3,7 @@ package com.foro.user.controller;
 
 import com.foro.common.utils.UserContext;
 import com.foro.user.domain.dto.LoginFormDTO;
+import com.foro.user.domain.dto.RegisterFormDTO;
 import com.foro.user.domain.vo.UserLoginVO;
 import com.foro.user.service.IUserService;
 import io.swagger.annotations.Api;
@@ -12,6 +13,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,6 +25,13 @@ public class UserController {
 
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
     private final IUserService userService;
+
+    @ApiOperation("用户注册接口")
+    @PostMapping("register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void register(@RequestBody @Validated RegisterFormDTO form) {
+        userService.register(form);
+    }
 
     @ApiOperation("用户登录接口")
     @PostMapping("login")
