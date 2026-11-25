@@ -73,12 +73,6 @@
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
         </dependency>
-        <!--foro-api-->
-        <dependency>
-            <groupId>com.foro</groupId>
-            <artifactId>foro-api</artifactId>
-            <version>1.0.0</version>
-        </dependency>
         <!--OK http 的依赖 -->
         <dependency>
             <groupId>io.github.openfeign</groupId>

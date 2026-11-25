@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 库名由各服务 application.yaml 的 foro.db.database 提供（foro-item / foro-cart / foro-trade / foro-pay / foro-user）
+    url: "jdbc:mysql://${foro.db.host:127.0.0.1}:${foro.db.port:3306}/${foro.db.database}?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&rewriteBatchedStatements=true"
+    username: ${foro.db.un:root}
+    password: ${foro.db.pw}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false

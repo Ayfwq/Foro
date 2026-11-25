@@ -1,52 +1,32 @@
 const topApp = {
-  template:`
-  <div class="top">
-    <div class="py-container">
-      <div class="shortcut">
-        <ul class="fl">
-          <li class="f-item">坊市欢迎您！</li>
-          <li class="f-item" v-if="!user">
-            <a href="/login.html">请登录</a>　
-            <span><a href="#">免费注册</a></span>
-          </li>
-          <li class="f-item" v-else>
-            欢迎您 <span style="color: #e54346">{{user.username}}</span>
-            <span @click="util.logout()"><a href="#">退出登录</a></span>
-          </li>
-        </ul>
-        <ul class="fr">
-          <li class="f-item"><a href="/">首页</a></li>
-          <li class="f-item space"></li>
-          <li class="f-item"><a href="/cart.html">我的购物车</a></li>
-          <li class="f-item space"></li>
-          <li class="f-item">我的坊市</li>
-          <li class="f-item space"></li>
-          <li class="f-item">坊市会员</li>
-          <li class="f-item space"></li>
-          <li class="f-item">企业采购</li>
-          <li class="f-item space"></li>
-          <li class="f-item">关注坊市</li>
-          <li class="f-item space"></li>
-          <li class="f-item">客户服务</li>
-          <li class="f-item space"></li>
-          <li class="f-item">网站导航</li>
-        </ul>
-      </div>
+  template: `
+  <div class="f-topbar">
+    <div class="f-wrap">
+      <ul class="f-links">
+        <li><span class="f-top-badge">🏛️ 唐长安西市 · 线上分号</span></li>
+        <li v-if="!user"><a href="/login.html">请登录</a></li>
+        <li v-if="!user"><a href="/login.html">免费注册</a></li>
+        <li v-else>欢迎您&nbsp;<b class="f-user">{{ user.username }}</b></li>
+        <li v-if="user"><a href="#" @click.prevent="util.logout()">退出登录</a></li>
+      </ul>
+      <ul class="f-links">
+        <li><a href="/cart.html">我的购物车</a></li>
+        <li><a href="/search.html">全部商品</a></li>
+        <li><a href="http://localhost:18082" target="_blank">运营控制台 ↗</a></li>
+        <li><a href="http://localhost:18081/items.html" target="_blank">商品管理 ↗</a></li>
+      </ul>
     </div>
   </div>
   `,
-  data(){
+  data() {
     return {
       user: null,
       util
     }
   },
-  mounted(){
+  mounted() {
     this.user = this.util.store.get("user-info")
-  },
-  methods:{
-
-  },
+  }
 }
 
 Vue.component("top", topApp);

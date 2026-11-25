@@ -42,16 +42,6 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-bootstrap</artifactId>
         </dependency>
-        <!--nacos配置管理-->
-        <dependency>
-            <groupId>com.alibaba.cloud</groupId>
-            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
-        </dependency>
-        <!--读取bootstrap文件-->
-        <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-bootstrap</artifactId>
-        </dependency>
         <!--common-->
         <dependency>
             <groupId>com.foro</groupId>
@@ -82,12 +72,6 @@
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
-        </dependency>
-        <!--foro-api-->
-        <dependency>
-            <groupId>com.foro</groupId>
-            <artifactId>foro-api</artifactId>
-            <version>1.0.0</version>
         </dependency>
         <!--OK http 的依赖 -->
         <dependency>

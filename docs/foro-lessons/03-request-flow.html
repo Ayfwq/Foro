@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>从浏览器点击到 MySQL · 坊市 Foro 项目教程</title>
+<style>
+:root{color-scheme:light;--ink:#142c32;--muted:#4c666b;--bg:#f7f8f4;--paper:#fff;--line:#dce6e1;--primary:#075d52;--pale:#e8f3ed;--gold:#9a681d;--shadow:0 12px 36px #193f3710}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.72 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+a{color:var(--primary);text-underline-offset:.23em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #227d9a;outline-offset:3px}
+.wrap{width:min(1330px,calc(100% - 64px));margin:auto}
+header{background:#103935;color:white;padding:18px 0 0}
+.brand{font-weight:750;letter-spacing:.1em;color:#c2e2d2;font-size:.91rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.lessons{display:flex;flex-wrap:wrap;gap:6px}
+.lessons a{padding:6px 12px;border-radius:9px;color:#deeee7;font-size:.88rem;text-decoration:none}
+.lessons a[aria-current],.lessons a:hover{background:#285952;color:white}
+.hero{padding:39px 0 42px;max-width:930px}
+.hero h1{margin:0;font-size:clamp(2rem,5vw,3.3rem);line-height:1.22;letter-spacing:-.035em}
+.hero p{margin:14px 0 0;color:#d4e9e1;max-width:820px;font-size:1.08rem}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start;padding:25px 0 45px}
+aside{position:sticky;top:18px;border:1px solid var(--line);background:#fbfcfa;border-radius:14px;padding:15px;max-height:calc(100vh - 36px);overflow:auto}
+aside strong{display:block;font-size:.88rem;margin-bottom:8px}
+aside a{display:block;padding:5px 7px;border-radius:6px;text-decoration:none;line-height:1.5;font-size:.87rem}
+aside a:hover{background:var(--pale)}
+main{min-width:0;background:var(--paper);border-radius:18px;border:1px solid var(--line);padding:clamp(20px,4vw,54px);box-shadow:var(--shadow)}
+main>*:first-child{margin-top:0}
+h2{font-size:clamp(1.35rem,3vw,1.8rem);line-height:1.35;padding-bottom:10px;border-bottom:1px solid var(--line);margin:1.95em 0 .65em;scroll-margin:18px;letter-spacing:-.02em}
+h3{font-size:1.12rem;line-height:1.45;margin:1.65em 0 .55em;color:#154b45;scroll-margin:18px}
+p{margin:.65em 0 1em}
+li{margin:.25em 0}
+ul,ol{padding-left:1.6em}
+code{font-family:Consolas,"Cascadia Mono",monospace;background:#eaf1ee;color:#153f39;padding:.1em .27em;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}
+pre{background:#142f30;color:#edf6f2;padding:14px 17px;border-radius:10px;line-height:1.55;overflow:auto}
+pre code{background:none;color:inherit;padding:0;overflow-wrap:normal}
+.table-scroll{overflow:auto;margin:18px 0;border:1px solid var(--line);border-radius:11px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:10px 13px;text-align:left;vertical-align:top}
+th{background:var(--pale);color:#164a42}
+td{border-top:1px solid var(--line)}
+tr:nth-child(even) td{background:#fbfcfa}
+td:first-child{min-width:135px}
+td code{white-space:normal}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f1f7f2;border:1px solid #d5e7da;border-radius:12px;padding:14px;margin:14px 0 21px}
+.flow span{background:#fff;border:1px solid #d8e7dd;border-radius:8px;padding:5px 9px;color:#1c554b;font-size:.9rem;font-weight:650}
+.flow b{color:#527e75}
+.callout{border-left:4px solid #ac7d31;background:#fdf7e8;border-radius:8px;padding:12px 17px;margin:17px 0}
+.callout p{margin:5px 0 0}
+.search{background:var(--pale);border-radius:10px;padding:13px 16px;margin-top:22px}
+.search label{display:block;font-weight:700}
+.search input{width:100%;margin-top:5px;font:inherit;border:1px solid #88ada2;border-radius:7px;padding:7px 10px;color:var(--ink);background:white}
+.search p{font-size:.9rem;margin:7px 0 0;color:var(--muted)}
+.annotation{border:1px solid var(--line);border-radius:11px;padding:15px 17px;margin:12px 0;scroll-margin:18px}
+.annotation h3{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0}
+.annotation h3 code{font-size:1em}
+.annotation-example{color:var(--muted);margin:.5em 0}
+.badge{font-size:.78rem;font-weight:500;color:var(--muted)}
+details{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+summary{color:var(--primary);cursor:pointer;font-size:.9rem;font-weight:650}
+.locations{font-size:.88rem;overflow-wrap:anywhere}
+.locations span{display:inline-block;margin-left:.65em;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);padding:17px 0 24px;font-size:.9rem}
+[hidden]{display:none!important}
+@media(max-width:880px){.wrap{width:calc(100% - 30px)}.layout{grid-template-columns:1fr;gap:14px;padding:15px 0 25px}aside{position:static;max-height:none}aside nav{display:flex;flex-wrap:wrap}.hero{padding:27px 0 30px}}
+@media(max-width:480px){.wrap{width:calc(100% - 22px)}main{padding:17px}.lessons a{padding:4px 8px;font-size:.81rem}th,td{padding:8px 9px}.table-scroll table{min-width:420px}}
+@media print{header{background:white;color:black;border-bottom:1px solid #aaa}.hero p,.brand{color:black}.layout{display:block}.wrap{width:100%}aside,.top,.search,footer{display:none}main{box-shadow:none;border:0;padding:0}.annotation{break-inside:avoid}pre{border:1px solid #bbb;color:black;background:#fff;white-space:pre-wrap}.table-scroll{overflow:visible}}
+
+.lesson-map{margin:22px 0 30px;border:1px solid #b8cec7;border-radius:14px;background:#f4f8f5;padding:clamp(14px,3vw,30px);color:#163b36}
+.lesson-map figcaption{font-weight:750;font-size:1.25rem;line-height:1.5}.map-lead{margin:5px 0 18px;font-size:.95rem}
+.map-step{display:grid;grid-template-columns:minmax(135px, .8fr) minmax(0,1.55fr);align-items:center;gap:18px;position:relative}
+.map-box{position:relative;padding:10px 12px;border:1.5px solid #387567;border-radius:8px;background:white;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.map-box small{display:block;color:#45655e;font-size:.74rem;font-weight:550}.map-note{font-size:.93rem;line-height:1.55;border-left:2px solid #bad0c6;padding-left:12px}
+.map-arrow{width:calc((100% - 18px)*.8/2.35);text-align:center;color:#287261;font-size:1.25rem;line-height:1.35}
+.map-box.reply{background:#e1eff9;border-color:#49809d}.map-box.remote{background:#fff0d7;border-color:#a77a37}
+.fork{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}.fork div{padding:12px;border:1px dashed #6c9184;background:white;border-radius:8px;font-size:.93rem}.fork b{display:block}
+.lesson-check{padding:12px 16px;border:1px solid #b9d4c7;border-radius:8px;background:#f8fbf8}.lesson-check summary{font-size:1rem}
+@media(max-width:600px){.map-step{grid-template-columns:1fr;gap:5px}.map-note{margin-left:8px}.map-arrow{width:100%}.fork{grid-template-columns:1fr}}
+
+:root{--ink:#152944;--primary:#174f86;--muted:#506780;--line:#dce3eb;--bg:#f4f5f7;--pale:#edf3fa}
+body{font-family:Inter,"Microsoft YaHei","Segoe UI",sans-serif}
+header{background:linear-gradient(112deg,#132941 0%,#193957 67%,#214760 100%);border-bottom:4px solid #eeb37e}
+.brand{color:#ffddbd;letter-spacing:.08em}.lessons a[aria-current],.lessons a:hover{background:#44617a}
+.hero{max-width:none;display:grid;grid-template-columns:1.25fr 1fr;gap:30px;align-items:center;padding:34px 0}
+.hero p{color:#dce7ef}.hero h1{font-size:clamp(1.9rem,3.7vw,3.1rem)}
+.miniature{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px 10px;border-radius:14px;background-color:#102b42;background-image:radial-gradient(#436073 1px,transparent 1px);background-size:13px 13px}
+.miniature .mini-node{display:grid;justify-items:center;gap:9px;font-size:.83rem;color:#f5f8fc;font-weight:650}
+.miniature .connector{color:#ffd6a8}
+.glyph{display:inline-block;position:relative;width:44px;height:32px;border:2px solid currentColor;color:#ace1e0;background:#17465a;border-radius:5px}
+.glyph:before,.glyph:after{content:"";position:absolute}
+.glyph.browser:before{left:0;right:0;top:7px;border-top:2px solid currentColor}.glyph.browser:after{left:5px;top:2px;width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:5px 0 currentColor,10px 0 currentColor}
+.glyph.server{background:repeating-linear-gradient(to bottom,#23495a 0 8px,#99ced2 8px 10px)}.glyph.server:after{width:4px;height:4px;left:4px;top:2px;background:#ffcd96;border-radius:50%;box-shadow:0 10px #ffcd96,0 20px #ffcd96}
+.glyph.db{border-radius:50% / 20%;background:#295163}.glyph.db:before{inset:-2px -2px auto;height:9px;border:2px solid currentColor;border-radius:50%}.glyph.db:after{bottom:6px;left:0;right:0;height:7px;border-bottom:1px solid currentColor;border-radius:50%}
+.glyph.file{width:28px;border-radius:3px;color:#ffcf9f}.glyph.file:before{left:4px;right:4px;top:8px;height:2px;background:currentColor;box-shadow:0 6px currentColor,0 12px currentColor}
+.glyph.code:before{content:"{ }";inset:0;text-align:center;line-height:26px;font:700 21px/26px Consolas,monospace;color:#ffdcbb}
+main{border-radius:14px}aside{background:white}h2{color:#183a59}
+.lesson-map{background:#f5f8fc;border-color:#cddae7}.map-box{background:white;border-color:#7094ad;color:#183b56}.map-box small{color:#416681}.map-arrow{color:#56849e}
+.map-box.remote{border-color:#c69355;background:#fff2e0}.annotation h3{color:#203d57}.annotation:nth-of-type(odd){background:#fafbfd}
+.casebook{margin:0 0 28px;border:1px solid #cbd9e6;border-radius:14px;overflow:hidden;background:#fff}
+.casebook figcaption{background:#edf3f8;padding:18px 21px;border-bottom:1px solid #cfdae4;font-size:1.17rem;font-weight:750;color:#213f5d}
+.casebook .brief{margin:15px 21px;color:#3f5771}.casebody{display:grid;grid-template-columns:minmax(160px,.7fr) minmax(0,1.7fr);min-height:200px}
+.caselist{padding:9px;display:grid;align-content:start;gap:4px;background:#f6f8fa}.caselist button{cursor:pointer;text-align:left;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;font-size:.91rem;padding:8px 12px;color:#234562}.caselist button[aria-pressed=true]{background:#173e5b;color:white}.caselist button:hover{border-color:#7997aa}
+.casestage{padding:16px 22px}.casestage h3{margin:0;color:#254665}.datatrip{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:12px}.datatrip span{padding:4px 9px;border:1px solid #adcad0;background:#edf7f7;border-radius:6px;font-size:.87rem}.datatrip b{color:#526879}
+.casestage pre{background:#1d3044;white-space:pre-wrap;overflow-wrap:anywhere}.casebook a{font-size:.9rem}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:16px}.miniature{justify-content:flex-start;padding:12px 18px;gap:12px}.miniature .mini-node{font-size:.76rem}.casebody{grid-template-columns:1fr}.caselist{display:flex;flex-wrap:wrap}.caselist button{padding:5px 9px}.casestage{padding:13px}.casebook .brief{margin:12px}.hero{padding:19px 0}.miniature .glyph{transform:scale(.84)}}
+@media print{.casebook .casestage[hidden]{display:block!important}.caselist,.miniature{display:none}.casebody,.hero{display:block}}
+.hero>*,.casebody>*,.casestage,.caselist{min-width:0}.casebook{max-width:100%}.casestage h3,.casestage p{overflow-wrap:anywhere}@media(max-width:760px){.casebody,.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="top"><div class="brand">坊市 FORO · 项目教程</div><nav class="lessons" aria-label="三节课"><a href="index.html">01 启动与配置</a><a href="02-annotations.html">02 注解手册</a><a href="03-request-flow.html" aria-current="page">03 请求链路</a></nav></div>
+<div class="hero"><div><h1>从浏览器点击到 MySQL</h1><p>跟踪同一笔下单，走完整条 Foro 微服务线路，再对照 Spring Boot 单体。</p></div><div class="miniature" aria-label="本课流程"><span class="mini-node"><i aria-hidden="true" class="glyph browser"></i>浏览器</span><span class="connector" aria-hidden="true">→</span><span class="mini-node"><i aria-hidden="true" class="glyph server"></i>微服务</span><span class="connector" aria-hidden="true">→</span><span class="mini-node"><i aria-hidden="true" class="glyph db"></i>MySQL</span></div></div></div></header>
+<div class="layout wrap">
+<aside><strong>本课目录</strong><nav aria-label="本课目录"><a href="#case-walk">订单案例演练</a><a href="#section-1">先跟踪同一个动作</a><a href="#component-map">商城组件总览图</a><a href="#section-2">线路 A · Foro 微服务</a><a href="#jwt">JWT · 从登录到验签</a><a href="#mvc">Spring MVC · 从 HTTP 到 Java</a><a href="#section-3">线路 B · 单体 Spring Boot</a><a href="#section-4">逐层比较</a><a href="#section-5">调试练习</a></nav></aside>
+<main id="lesson"><figure class="casebook" id="case-walk"><figcaption>跟踪一笔订单：用户 42 购买两件商品</figcaption><p class="brief">教学数据：商品 1001，单价 1,990 分，数量 2，地址 61。沿成功路径逐站观察数据的变化，最后对照单体实现。</p><div class="casebody"><div class="caselist" role="group" aria-label="选择案例步骤"><button type="button" aria-controls="case-part-0">登录领凭据</button><button type="button" aria-controls="case-part-1">提交两件</button><button type="button" aria-controls="case-part-2">查价与落单</button><button type="button" aria-controls="case-part-3">扣库存与返回</button><button type="button" aria-controls="case-part-4">支付与后台</button><button type="button" aria-controls="case-part-5">换成单体</button></div><div><section class="casestage" id="case-part-0"><h3>浏览器如何获得身份？</h3><div class="datatrip"><span>Vue / Axios</span><b aria-hidden="true">→</b><span>Nginx → Gateway</span><b aria-hidden="true">→</b><span>User MVC → 用户库</span></div><p>用户服务核对密码后签发带 user 和 exp 声明的 JWT。浏览器将 token 存入 sessionStorage。下单时，Axios 将它放进请求头。</p><pre><code>身份声明 user = 42</code></pre><a href="#jwt">阅读相关讲解 →</a></section><section class="casestage" id="case-part-1"><h3>HTTP 方法、身份、正文各放在哪里？</h3><div class="datatrip"><span>点击提交</span><b aria-hidden="true">→</b><span>POST /api/orders</span><b aria-hidden="true">→</b><span>Gateway → Trade MVC</span></div><p>Nginx 去掉 /api。网关验签并写 user-info，再依 Nacos 实例信息转发。MVC 将正文绑定成 Java DTO，拦截器把用户 ID 放入 UserContext。</p><pre><code>user-info: 42
+{&quot;addressId&quot;:61,&quot;paymentType&quot;:3,&quot;details&quot;:[{&quot;itemId&quot;:1001,&quot;num&quot;:2}]}</code></pre><a href="#mvc">阅读相关讲解 →</a></section><section class="casestage" id="case-part-2"><h3>谁决定这笔订单要付多少钱？</h3><div class="datatrip"><span>Trade → OpenFeign</span><b aria-hidden="true">→</b><span>Item MVC → Mapper → MySQL</span><b aria-hidden="true">→</b><span>Trade → 订单库</span></div><p>商品服务返回数据库中的价格。交易服务计算 1,990 × 2 = 3,980 分，将订单和明细写入交易库。Mapper 通过 MyBatis、连接池与 JDBC 驱动执行 SQL。</p><pre><code>totalFee = 3980 分 = 39.80 元</code></pre><a href="#section-2">阅读相关讲解 →</a></section><section class="casestage" id="case-part-3"><h3>确认订单的同步链路如何结束？</h3><div class="datatrip"><span>Cart 清条目</span><b aria-hidden="true">→</b><span>Item 扣 2 件</span><b aria-hidden="true">→</b><span>Trade → 浏览器</span></div><p>交易服务依次远程清理购物车、请求扣库存，再投递延迟消息。启用并正确配置 Seata 时，各数据库分支由全局事务协调。成功后浏览器收到订单 ID，进入支付页。</p><pre><code>若原库存为 8，预期库存为 6。下文标出了当前扣库存代码的已知问题。</code></pre><a href="#section-2">阅读相关讲解 →</a></section><section class="casestage" id="case-part-4"><h3>支付页和延迟消费者各做哪件事？</h3><div class="datatrip"><span>Pay → User 扣余额</span><b aria-hidden="true">→</b><span>RabbitMQ 支付通知</span><b aria-hidden="true">→</b><span>Trade 更新状态</span></div><p>在余额支付分支，支付服务请求用户服务扣款，更新支付单后发支付成功事件。另一路延迟检查按订单 ID 查状态，必要时回查支付服务。二者发生在订单创建请求返回之后或与后续用户操作交错。</p><pre><code>待支付 1 → 已支付 2；未支付超时的关单分支 → 已关闭 5。</code></pre><a href="#section-2">阅读相关讲解 →</a></section><section class="casestage" id="case-part-5"><h3>同样的两件商品，还会跨哪些边界？</h3><div class="datatrip"><span>Nginx → 单体 MVC</span><b aria-hidden="true">→</b><span>本地 Service → Mapper</span><b aria-hidden="true">→</b><span>同一数据源</span></div><p>保留前端请求与 3,980 分的金额。查价、清购物车、扣库存改为 JVM 内方法调用。示例用一个数据库事务覆盖这些写操作，完成后仍然返回订单 ID。</p><pre><code>浏览器所见的请求体与返回值可以完全相同。</code></pre><a href="#section-3">阅读相关讲解 →</a></section></div></div></figure><h2 id="section-1">先跟踪同一个动作</h2>
+<p>我们选「提交订单」，因为这一动作同时涉及订单、商品和购物车，能看到 <strong>浏览器到后端的 HTTP、服务之间的 HTTP、应用到 MySQL 的 JDBC，以及异步消息</strong>。第一条线路跟踪 Foro 当前源码，第二条线路把相同业务放进一个 Spring Boot 应用作为教学示例。</p>
+
+
+<figure class="lesson-map atlas" id="component-map"><figcaption>一张图看全商城组件</figcaption><p class="map-lead">从上往下跟随订单。每一行左边是当前参与者，右边是它的调用去向。支付和到期检查可能交错。</p><div class="map-step"><div class="map-box"><i class="glyph browser" aria-hidden="true"></i><small>入口</small>浏览器</div><div class="map-note"><strong>Vue 收集数量 2，Axios 带 JWT 发 POST /api/orders</strong><br>Nginx 去 /api → Gateway 验签 → Trade MVC 接收 OrderFormDTO</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><i class="glyph db" aria-hidden="true"></i><small>查价</small>商品服务</div><div class="map-note"><strong>Trade 用 OpenFeign 查询商品 1001</strong><br>Item MVC → ItemMapper → 商品库 → 返回单价 1,990 分</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><i class="glyph db" aria-hidden="true"></i><small>建单</small>交易服务</div><div class="map-note"><strong>Trade 计算 3,980 分，状态设为待支付</strong><br>OrderMapper / OrderDetailMapper → MyBatis-Plus → HikariCP / JDBC → 交易库</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><i class="glyph server" aria-hidden="true"></i><small>跨库写入</small>购物车与商品</div><div class="map-note"><strong>Trade 先调 Cart，再调 Item</strong><br>Feign → Cart MVC → Mapper → 购物车库清条目；Feign → Item MVC → Mapper → 商品库扣 2 件</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><i class="glyph browser" aria-hidden="true"></i><small>返回</small>浏览器</div><div class="map-note"><strong>Trade 将订单 ID 投递给 RabbitMQ 延迟交换机，并返回订单 ID</strong><br>Trade MVC → Gateway → Nginx → Axios → 跳转支付页</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><i class="glyph db" aria-hidden="true"></i><small>余额支付</small>支付与账户</div><div class="map-note"><strong>支付页经入口调用 Pay，Pay 用 Feign 调 User 扣款</strong><br>UserMapper → 用户库；PayOrderMapper → 支付库；RabbitMQ 支付成功通知 → Trade 更新订单</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><i class="glyph server" aria-hidden="true"></i><small>到期检查</small>交易监听器</div><div class="map-note"><strong>RabbitMQ 延迟消息触发 Trade 检查订单状态</strong><br>仍待支付时 → Feign 回查 Pay → 按结果补记支付或关单、恢复库存</div></div><div class="fork"><div><b>Nacos 提供配置与地址</b>启动时加载共享配置，网关和 Feign 通过服务发现定位实例。</div><div><b>Seata 协调数据库分支</b>启用 AT 时，跨库写操作通过 XID 关联。RabbitMQ 单独投递消息。</div><div><b>Sentinel 实施流控规则</b>配置了规则时，保护进入资源的流量或远程调用。</div><div><b>Knife4j 与 Logback 帮助观察</b>前者展示 HTTP 契约，后者记录服务执行过程。</div></div></figure><h2 id="section-2">线路 A · Foro 微服务</h2><figure class="lesson-map"><figcaption>流程图 A · 一笔订单穿过哪些进程？</figcaption><p class="map-lead">沿箭头追踪一次成功下单。橙框表示服务之间发起了新的 HTTP 请求。每个远端返回后，交易服务才继续执行下一步。</p><div class="map-step"><div class="map-box "><small>浏览器 · Vue → Axios</small>点击提交订单</div><div class="map-note">toPay 收集商品编号、数量、地址。Axios 将对象编码为 JSON，加上 authorization，发 POST /api/orders。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Nginx · 18080 → 8080</small>去掉 /api 并转发</div><div class="map-note">浏览器连接的是 Nginx。Nginx 把同一业务请求代理到 Gateway，路径变成 /orders。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Gateway · WebFlux</small>鉴权并选择交易实例</div><div class="map-note">根据路由选 lb://trade-service。验证 JWT 后加 user-info，由负载均衡器从发现的实例里选一个。<div class='fork'><div><b>Nacos 配置中心 → Gateway</b>提供路由定义。</div><div><b>Nacos 注册中心 → 服务发现客户端</b>提供实例地址，订单正文直接发往业务实例。</div></div></div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Trade JVM · Tomcat → MVC → OrderService</small>接收 JSON，开始下单</div><div class="map-note">MVC 找到 POST /orders 方法并构造 OrderFormDTO。交易服务编排业务，启用 Seata 时开始全局事务。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box remote"><small>Trade → Feign HTTP → Item → Trade</small>查商品，返回最新价格</div><div class="map-note">GET /items → ItemController → ItemService → ItemMapper → JDBC → 商品库。商品 DTO 经 HTTP 返回 Trade，用于计算总价。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Trade JVM → 交易库</small>写订单主表和明细</div><div class="map-note">OrderMapper 和 OrderDetailMapper 经 MyBatis-Plus、连接池、JDBC 执行 INSERT，保存订单 ID、金额及各商品明细。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box remote"><small>Trade → Cart；Trade → Item</small>清购物车，再扣库存</div><div class="map-note">① DELETE /carts → Cart MVC → CartMapper → 购物车库 → 返回。② PUT /items/stock/deduct → Item MVC → ItemMapper → 商品库 → 返回。这里画的是预期成功路径，实际 statement ID 问题见下文。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box reply"><small>Trade → RabbitMQ；Trade → 浏览器</small>投递延迟消息，返回 ID</div><div class="map-note">消息留给消费者稍后检查支付状态。同步调用成功并完成事务处理后，订单 ID 沿 Trade → Gateway → Nginx → Axios 返回，页面进入支付页。</div></div></figure>
+<h3>1. Vue 把按钮事件交给方法</h3>
+<p>浏览器加载 <code>order-confirm.html</code>。Vue 实例挂在 <code>#orderApp</code>，模板中的 <code>@click="toPay"</code> 是 <code>v-on:click="toPay"</code> 的缩写。浏览器生成 click 事件，Vue 调用 <code>methods.toPay</code>。此时，还没有这次下单的 HTTP 请求。</p>
+<p>确认页初始化从 <code>sessionStorage</code> 读取 <code>selectedCarts</code>；购物车的「去结算」会把选中的条目写进去，再导航到确认页。确认页另外发 <code>GET /addresses</code> 获得收货地址。点击「提交订单」后，<code>toPay</code> 检查商品及地址，组装 <code>details</code> 后执行 <code>axios.post("/orders", this.params)</code>。浏览器跳页面和调用 API 是两个不同动作。</p>
+<pre><code class="language-json">{
+  &quot;addressId&quot;: 61,
+  &quot;paymentType&quot;: 3,
+  &quot;details&quot;: [{&quot;itemId&quot;: 1001, &quot;num&quot;: 2}]
+}
+</code></pre>
+<p>这是教学请求体，实际编号由页面产生。前端只发商品 ID 与数量，交易服务重新从商品服务取价格并计算金额。当前 <code>OrderFormDTO</code> 接收 <code>addressId</code>，但 <code>createOrder</code> 没写入物流表。</p>
+<p><a href="../../front/portal/order-confirm.html">确认页源码</a> · <a href="../../front/portal/cart.html">购物车源码</a></p>
+<h3>2. Axios 构造请求，Nginx 改写路径</h3>
+<p><code>common.js</code> 把 Axios 的 <code>baseURL</code> 设为 <code>/api</code>。请求拦截器从当前站点的 <code>sessionStorage</code> 读取登录 token，写入 <code>authorization</code> 请求头。传入的对象成为 JSON 请求体。成功时响应拦截器把 <code>response.data</code> 交回页面，收到 401 时清除会话并跳转登录页。登录过程是 <code>POST /users/login</code> 到用户服务，查账户并验证密码后签发 JWT。</p>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>观察点</th>
+<th>方法、地址与路径</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vue 调用</td>
+<td><code>axios.post("/orders", params)</code></td>
+</tr>
+<tr>
+<td>浏览器 Network</td>
+<td><code>POST http://localhost:18080/api/orders</code></td>
+</tr>
+<tr>
+<td>Nginx 转发目标</td>
+<td><code>POST http://127.0.0.1:8080/orders</code></td>
+</tr>
+<tr>
+<td>网关匹配规则</td>
+<td><code>/orders/** → lb://trade-service</code></td>
+</tr>
+<tr>
+<td>当前单实例的业务服务</td>
+<td><code>POST http://实例地址:8083/orders</code></td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-nginx">location /api {
+    rewrite /api/(.*) /$1 break;
+    proxy_pass http://127.0.0.1:8080;
+}
+</code></pre>
+<p>Nginx 给浏览器提供静态文件，同时充当反向代理。上面是本地配置的核心片段，<code>rewrite</code> 去掉 <code>/api</code>，<code>proxy_pass</code> 把原方法、请求体及适用的请求头交给网关。页面与 API 对浏览器使用相同的协议、主机和端口，后端端口由 Nginx 隐藏在转发后面。</p>
+<p><a href="../../front/portal/js/common.js">Axios 公共配置</a> · <a href="../../front/nginx.local.conf">Nginx 本地配置</a> · <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">Nginx Proxy 官方说明</a></p>
+<h3>3. Gateway 选路由、验 JWT、解析服务实例</h3><p><a href="#jwt">先读图解：登录凭据从哪里来？</a></p>
+<ol>
+<li><strong>选路径规则</strong>。Spring Cloud Gateway 使用 WebFlux 的响应式处理链。它把 <code>/orders</code> 匹配到 Nacos 配置中 <code>/orders/**</code> 的路由。</li>
+<li><strong>走全局过滤器</strong>。<code>AuthGlobalFilter</code> 检查白名单。白名单请求继续路由，订单路径要认证，取 <code>authorization</code> 交给 <code>JwtTool</code>，失败返回 401；成功得到用户 ID，写到下游请求的 <code>user-info</code>。前端方案直接发送 token 值。</li>
+<li><strong>选实例并转发</strong>。<code>lb://trade-service</code> 里的 <code>trade-service</code> 是服务名。Spring Cloud LoadBalancer 从发现机制提供的实例列表中选实例，Gateway 把 HTTP 请求转发到该实例。集群中端口和地址可以变化。</li>
+</ol>
+<p><strong>Nacos 在控制面</strong>。配置中心按命名空间、Group、Data ID 定位路由 JSON 和共享 YAML。Java 服务启动后，经 Discovery 把应用名和可访问地址注册为实例，Nacos 维护实例状态。Gateway 和 Feign 使用这些实例信息定位目标，业务 HTTP 在进程之间直接传输。网关用 JWT 的签名、到期时间和 claim 验证登录，并提取用户 ID。</p>
+<p><a href="../../backend/nacos-config/gateway-routes.json">路由 JSON</a> · <a href="../../backend/foro-gateway/src/main/java/com/foro/gateway/filters/AuthGlobalFilter.java">鉴权过滤器</a> · <a href="https://docs.spring.io/spring-cloud-gateway/docs/3.1.3/reference/html/">Gateway 3.1.3 手册</a></p>
+<h3>4. Trade 服务用 Spring MVC 接住请求</h3><p><a href="#mvc">先读图解：JSON 是在哪一步变成 Java 对象的？</a></p>
+<p>交易服务由内嵌 Tomcat 接收 HTTP 请求。Spring MVC 的 <code>DispatcherServlet</code> 通过 HandlerMapping 找到控制器方法；<code>UserInfoInterceptor.preHandle</code> 先把请求头写进当前处理线程的 <code>UserContext</code>，<code>afterCompletion</code> 清理。HandlerAdapter 调用参数解析器和 Jackson，把 JSON 转成 <code>OrderFormDTO</code>，然后执行方法。Controller 通过构造器注入 <code>IOrderService</code>，调用业务入口。</p>
+<pre><code class="language-java">// OrderController 内部的真实映射
+@RequestMapping(&quot;/orders&quot;) // 类级
+// ...
+@PostMapping               // 方法级
+public Long createOrder(@RequestBody OrderFormDTO orderFormDTO) {
+    return orderService.createOrder(orderFormDTO);
+}
+</code></pre>
+<p>DTO 表示输入或传输数据；PO 映射表字段；VO 表示展示输出。项目也有直接返回 DTO 或主键的接口。此接口返回订单 ID。</p>
+<p><a href="../../backend/trade-service/src/main/java/com/foro/trade/controller/OrderController.java">OrderController.java</a> · <a href="../../backend/foro-common/src/main/java/com/foro/common/interceptors/UserInfoInterceptor.java">UserInfoInterceptor.java</a></p>
+<h3>5. Trade 编排业务，Feign 构造新的 HTTP 请求</h3>
+<p><code>OrderServiceImpl.createOrder</code> 由 <code>@GlobalTransactional</code> 标注。下表的顺序来自当前源码。</p>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>代码调用</th>
+<th>跨进程后的入口与数据库</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>itemClient.queryItemByIds(itemIds)</code></td>
+<td>ItemClient 发 <code>GET /items?ids=…</code>。商品 MVC → <code>ItemController.queryItemByIds</code> → <code>ItemServiceImpl.queryItemByIds</code> → <code>listByIds</code> → ItemMapper → <code>foro-item.item</code>，返回商品 DTO</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>save(order)</code> 和 <code>detailService.saveBatch(details)</code></td>
+<td>Trade 用商品单价 × 数量计算总额，状态置 1。OrderMapper / OrderDetailMapper 写 <code>foro-trade.order</code> 和 <code>order_detail</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>cartClient.deleteCartItemByIds(itemIds)</code></td>
+<td>CartClient 发 <code>DELETE /carts?ids=…</code>。购物车 MVC → CartController → <code>CartServiceImpl.removeByItemIds</code> → CartMapper 删除 <code>foro-cart.cart</code> 中当前用户对应商品</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>itemClient.deductStock(detailDTOS)</code></td>
+<td>ItemClient 发 <code>PUT /items/stock/deduct</code>，JSON 为商品编号和数量数组。商品 MVC → ItemController → <code>ItemServiceImpl.deductStock</code> → 预期执行 ItemMapper 的 <code>updateStock</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>rabbitTemplate.convertAndSend(…)</code></td>
+<td>发送延迟消息，消息体是订单 ID，源码设置延迟 10 秒，交给 RabbitMQ</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>return order.getId()</code></td>
+<td>Seata 正常提交后，MVC 把值序列化，响应经 Gateway、Nginx 返回给 Axios，前端跳转 <code>/pay.html?id=…</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Feign 是声明式 HTTP 客户端。Spring 根据 <code>ItemClient</code> 接口生成代理，调用 Java 方法时根据 <code>@FeignClient</code>、<code>@GetMapping</code>、<code>@RequestParam</code> 等构造 HTTP 请求，经 LoadBalancer 找实例并直连目标业务服务。默认配置中的 <code>RequestInterceptor</code> 在有当前用户时补 <code>user-info</code>，目标服务再走一遍自己的 MVC 拦截器。交易进程中的普通 Java 对象和线程变量不会直接进入商品进程。</p>
+<p>Feign 还负责解码响应。失败可能表现为超时、对端 HTTP 错误或解码异常。项目为商品和支付声明了 fallbackFactory；是否调用取决于启用的容错集成。商品查询的工厂实现返回空集合，扣库存的工厂实现会抛异常。</p>
+<p><a href="../../backend/trade-service/src/main/java/com/foro/trade/service/impl/OrderServiceImpl.java">OrderServiceImpl.java</a> · <a href="../../backend/foro-api/src/main/java/com/foro/api/client/ItemClient.java">ItemClient.java</a> · <a href="../../backend/foro-api/src/main/java/com/foro/api/config/DefaultFeignConfig.java">DefaultFeignConfig.java</a> · <a href="https://docs.spring.io/spring-cloud-openfeign/docs/3.1.3/reference/html/">OpenFeign 3.1.3 手册</a></p>
+<h3>6. Mapper 经 MyBatis、连接池与 JDBC 访问 MySQL</h3>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>技术</th>
+<th>在这一跳实际做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MyBatis</td>
+<td>给 Mapper 接口生成代理，把方法定位到 SQL statement，绑定参数，执行后把结果映射成 Java 对象</td>
+</tr>
+<tr>
+<td>MyBatis-Plus</td>
+<td>在 MyBatis 上提供 <code>BaseMapper&lt;T&gt;</code>、<code>ServiceImpl</code>、条件构造器和分页插件。常见的按 ID 查、写入、删除由它提供；库存更新使用项目自己声明的 SQL</td>
+</tr>
+<tr>
+<td>HikariCP</td>
+<td>数据源连接池。应用借用数据库连接，完成后归还，减少频繁建连的成本</td>
+</tr>
+<tr>
+<td>JDBC 与 Connector/J</td>
+<td>JDBC 定义 Java 访问数据库的 API；MySQL 驱动把操作发送给 MySQL 并读回结果</td>
+</tr>
+<tr>
+<td>MySQL</td>
+<td>执行查询、插入、更新，处理索引、锁与事务。项目五个业务服务各连自己的逻辑库，可在同一台 MySQL 实例里</td>
+</tr>
+</tbody>
+</table></div>
+<pre><code class="language-sql">-- 仓库 ItemMapper.updateStock 声明的 SQL
+UPDATE item SET stock = stock - #{num} WHERE id = #{itemId}
+</code></pre>
+<p><code>#{num}</code> 和 <code>#{itemId}</code> 是 MyBatis 占位符，执行时以参数绑定。<code>@TableName</code> 指表，<code>@TableId</code> 定义主键，<code>@TableField("isAD")</code> 处理实际列名，<code>map-underscore-to-camel-case</code> 帮助常见的下划线列名映射到驼峰属性。</p>
+<div class="callout"><strong>当前源码要重点核对第 4 步</strong><p><code>ItemServiceImpl.deductStock</code> 传给 SqlSession 的 statement ID 是 <code>item.mapper.ItemMapper.updateStock</code>，而 Mapper 接口的包是 <code>com.foro.item.mapper</code>。按注解 Mapper 的命名，ID 应为 <code>com.foro.item.mapper.ItemMapper.updateStock</code>。现有写法有找不到语句的风险，异常又会被转换成“库存不足”，所以调试时要看商品服务的原始异常。现有 SQL 也没有 <code>stock &gt;= 数量</code> 条件，因此仅凭该 SQL 不能证明库存充足检查已经实现。</p></div>
+
+<p><a href="../../backend/item-service/src/main/java/com/foro/item/service/impl/ItemServiceImpl.java">ItemServiceImpl.java</a> · <a href="../../backend/item-service/src/main/java/com/foro/item/mapper/ItemMapper.java">ItemMapper.java</a> · <a href="https://baomidou.com/en/reference/annotation/">MyBatis-Plus 注解官方说明</a></p>
+<h3>7. 区分响应、全局事务与异步消息</h3>
+<p><strong>同步响应</strong>：下单线程取得所有要等待的 Feign 响应，然后返回 ID。响应沿 Trade → Gateway → Nginx → Axios 逆向回去。Common 注册 Jackson 定制，将 <code>Long</code> 和 <code>BigInteger</code> 序列化为字符串，避免 JS 大整数精度问题。返回订单 ID 只表示创建阶段结束，支付结果另有流程。</p>
+<p><strong>Seata AT</strong>：若开启且基础设施配置正确，业务入口由事务发起者开启全局事务，协调器给出 XID，远程分支所用的受管数据源登记本地写入，结合 undo log 做回滚。单库 <code>@Transactional</code> 只管理该本地事务。MQ 发布不会因为被写在 <code>@GlobalTransactional</code> 方法里就与数据库提交自动变成一个原子操作。</p>
+<p><strong>RabbitMQ 支线</strong>：<code>OrderDelayMessageListener</code> 收到延迟消息后查订单；仅对仍待支付的订单通过 PayClient 查支付流水。若已支付则补记支付，其他路径尝试关单并恢复库存。用户另行在支付页创建支付单并提交余额支付，支付服务通过 Feign 让用户服务扣余额，更新支付单后发布 <code>pay.direct / pay.success</code>。交易服务的 <code>PayStatusListener</code> 消费消息并标记订单已支付。这两条监听链都由消息触发，异步发布也需要处理失败、重投与重复消费。</p>
+<p><a href="../../backend/trade-service/src/main/java/com/foro/trade/listenter/OrderDelayMessageListener.java">延迟监听</a> · <a href="../../backend/trade-service/src/main/java/com/foro/trade/listenter/PayStatusListener.java">支付监听</a> · <a href="https://seata.apache.org/docs/dev/mode/at-mode/">Seata AT 官方说明</a></p>
+<h3>流控、容错和日志在哪一跳工作</h3>
+<p><strong>Sentinel</strong> 管理资源级保护规则。比如给商品查询配置 QPS 上限，超出阈值时按规则阻断，减少压力传给数据库。当前共享 YAML 配的是控制台和传输，实际流控行为要检查有没有规则。Feign 连接和读取超时是客户端等待边界，fallback 是失败后的替代动作。这三种机制分别处理不同阶段的故障。</p>
+<p><strong>日志和接口文档</strong>分别回答两类问题。Feign、Gateway 与服务日志可以对照请求是否进入对应进程，MyBatis 日志可以协助定位 SQL。Knife4j 文档来自 Swagger 注解与运行配置，适合查看契约。遇到文档有接口但浏览器返回 404 时，比较真实 HTTP 方法、Nginx 路径改写和网关路由。</p>
+<h3>对照一条没有 Feign 的实际请求</h3>
+<p>首页加载商品或搜索页执行列表查询 → Axios <code>GET /api/search/list</code> → Nginx <code>GET /search/list</code> → Gateway 按白名单放行并路由 <code>lb://item-service</code> → <code>SearchController.search(ItemPageQuery)</code> 绑定查询参数 → MyBatis-Plus 按关键字、品牌、分类、价格与上架状态构造查询 → MySQL → 分页结果沿响应链原路返回。该处理过程在商品服务内完成数据库操作。<strong>是否调用 Feign 取决于业务是否需要另一个服务。</strong></p>
+<p><a href="../../backend/item-service/src/main/java/com/foro/item/controller/SearchController.java">SearchController.java</a></p>
+<h2 id="jwt">JWT · 登录一次，下单时怎样认出你？</h2><p>登录和下单是两个独立的 HTTP 请求。第一次，用户提交用户名和密码，让用户服务核对身份。第二次，浏览器提交商品和数量，同时出示上次登录拿到的凭据。Foro 用一个带数字签名的 JWT（JSON Web Token）作这份凭据。</p><figure class="lesson-map"><figcaption>一次登录，两次请求</figcaption><br><div class="map-step"><div class="map-box"><small>请求一 · 浏览器 → 用户服务</small>提交登录表单</div><div class="map-note">Vue 的登录方法发送 POST /api/users/login。Nginx 去掉 /api，网关对登录路径放行，用户服务的 MVC 把请求体转成 LoginFormDTO。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>用户服务 · UserServiceImpl.login</small>核对账户，签发 token</div><div class="map-note">服务按用户名查询用户，检查冻结状态，再用 BCrypt 的 matches 方法把输入密码与库中的哈希核对。通过后，JwtTool 写入用户 ID 和过期时间，用 RSA 私钥签名。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>响应一 · 用户服务 → 浏览器</small>保存登录凭据</div><div class="map-note">UserLoginVO 的 token 字段随响应返回。login.html 把它存入当前页面会话的 sessionStorage。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>请求二 · 浏览器 → 网关</small>订单正文与身份凭据分别传递</div><div class="map-note">Axios 将 token 原值写入 authorization 请求头，JSON 正文里是 details、paymentType、addressId。两部分分别回答“谁在请求”和“要买什么”。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>网关 · JwtTool.parseToken</small>验签、检查时间、读取 user</div><div class="map-note">网关用对应的 RSA 公钥验证签名，再检查时间，并把 user 声明解析为 Long。通过后写入下游头 user-info。如果凭据过期，过滤器返回 401，订单控制器不会被调用。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>交易服务 · UserInfoInterceptor</small>让业务代码取得用户 ID</div><div class="map-note">拦截器把 user-info 放进当前线程的 UserContext，订单服务用它填写订单所属用户，请求结束后清理。后续 Feign 调用需要身份时，再由请求拦截器传递。</div></div></figure>
+<h3>拿到的那串字符里有什么？</h3>
+<pre><code>Base64URL(header) . Base64URL(payload) . Base64URL(signature)</code></pre>
+<p><strong>Header</strong> 描述签名算法，项目使用 RS256。<strong>Payload</strong> 存放声明，例如 <code>{"user":42,"exp":1893456000}</code>。这里的 42 和时间只是示例，exp 使用 Unix 时间戳（秒）。<strong>Signature</strong> 是对前两段编码内容的数字签名。前两段可以解码阅读，因此密码等秘密不应放进载荷。服务器验签并检查到期时间后，才采用里面的身份声明。</p>
+<p>项目给 token 配置了 30 分钟有效期。网关据此识别调用者，业务服务仍须按业务规则判断这个用户能否操作某一笔订单。单体沿用相同的签发和验证原理，验签位置可以放在同一应用的 Servlet 过滤链中。</p>
+<details class="lesson-check"><summary>为什么商品和地址都填对了，下单却没有进入 OrderController？</summary><p>先在 Network 查看 POST /api/orders 的状态码。如果是网关返回的 401，检查登录后是否保存了 token、请求头是否带上、是否已过期。此时请求在网关结束，改订单 DTO 不会影响这次结果。</p></details>
+<p><a href="../../front/portal/login.html">登录页面</a> · <a href="../../backend/user-service/src/main/java/com/foro/user/service/impl/UserServiceImpl.java">核对账号密码</a> · <a href="../../backend/user-service/src/main/java/com/foro/user/utils/JwtTool.java">签发代码</a> · <a href="../../backend/foro-gateway/src/main/java/com/foro/gateway/utils/JwtTool.java">验签代码</a> · <a href="https://www.rfc-editor.org/rfc/rfc7519">JWT 标准</a></p><h2 id="mvc">Spring MVC · HTTP 怎么变成一次 Java 方法调用？</h2><p>交易服务收到的是 HTTP 方法、路径、请求头和正文，订单服务需要的却是一个 Java 对象。Spring MVC 负责在这两种表示之间转换。它传统上也支持由 View 渲染页面，Foro 的控制器使用 <code>@RestController</code>，将结果直接写进 HTTP 响应体，由浏览器里的 Vue 控制页面。</p><h3>先分清两张路由表</h3><p>Gateway 按 <code>/orders/**</code> 选中 <strong>trade-service 这个进程</strong>。进入该进程后，Spring MVC 再按 <code>POST /orders</code> 选中 <strong>OrderController.createOrder 这个方法</strong>。前者使用 WebFlux，后者运行在 Tomcat 的 Servlet 环境。单体示例直接进入后者。</p><figure class="lesson-map"><figcaption>在交易服务内部放大 POST /orders</figcaption><br><div class="map-step"><div class="map-box"><small>应用启动时 · 建立映射</small>登记 HTTP 方法、路径和 Java 方法</div><div class="map-note">RequestMappingHandlerMapping 读取控制器类上的 @RequestMapping("/orders") 和方法上的 @PostMapping，登记 POST /orders 对应的处理方法。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>请求到达 · Tomcat → DispatcherServlet</small>找到处理方法和拦截器</div><div class="map-note">Tomcat 把 HTTP 请求交给 MVC 的前端控制器 DispatcherServlet。它向 HandlerMapping 查询，得到本次处理方法及其拦截器链。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>方法执行之前 · preHandle</small>先建立用户上下文</div><div class="map-note">UserInfoInterceptor 读取的是请求头 user-info。它与下单商品数组来自不同位置。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>HandlerAdapter → 参数解析器</small>把 HTTP 数据转换为方法参数</div><div class="map-note">RequestMappingHandlerAdapter 准备调用方法。看到 @RequestBody OrderFormDTO 时，参数解析器依据 Content-Type 选择消息转换器。对 application/json，通常由 Jackson 将 JSON 字段映射到 DTO，数组元素转成明细对象。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>Controller → Service</small>把已构造的对象交给业务层</div><div class="map-note">实际执行 orderService.createOrder(orderFormDTO)。算价、写订单、调库存发生在业务层。若 JSON 语法错误，通常在参数解析阶段就返回 400，方法体尚未执行。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box"><small>返回值处理器 → 消息转换器</small>把 Java 返回值变为 HTTP 响应</div><div class="map-note">createOrder 返回 Long。@RestController 使 MVC 将返回值写入响应体。项目的 Jackson 配置把 Long 序列化为 JSON 字符串，Axios 取出 response.data，页面据此跳到支付页。</div></div></figure>
+<h3>沿一个值走到底</h3>
+<pre><code>POST /orders
+Content-Type: application/json
+user-info: 42
+
+{"addressId":61,"paymentType":3,"details":[{"itemId":1001,"num":2}]}</code></pre>
+<p>这是<strong>网关转发之后</strong>的示例。进入控制器时，<code>orderFormDTO.getDetails().get(0).getNum()</code> 应当是 <code>2</code>。同一次请求里，<code>UserContext.getUser()</code> 应当是 <code>42</code>。前者来自正文，后者来自验签后传递的身份。</p>
+<div class="table-scroll"><table><thead><tr><th>接口怎样传值</th><th>MVC 怎样读值</th></tr></thead><tbody><tr><td>GET /orders/42</td><td>@PathVariable("id") 取出路径模板中的订单 ID 42。</td></tr><tr><td>GET /items?ids=1001</td><td>@RequestParam("ids") 取出查询参数，再按声明的 Java 类型转换。</td></tr><tr><td>POST /orders，附 JSON</td><td>@RequestBody 读取整个请求体。字段校验还需要约束及校验触发点，本项目下单参数只写了 @RequestBody。</td></tr></tbody></table></div>
+<details class="lesson-check"><summary>跟做：怎样亲眼看见 JSON 变成了 DTO？</summary><p>在浏览器 Network 打开下单请求的 Payload，记下第一项的 num。在 OrderController.createOrder 的第一行打断点，再对照 orderFormDTO 中的数量。此时参数转换已经完成。继续单步进入 orderService 才开始计价和写库。</p></details>
+<p><a href="../../backend/trade-service/src/main/java/com/foro/trade/controller/OrderController.java">订单控制器</a> · <a href="../../backend/foro-common/src/main/java/com/foro/common/interceptors/UserInfoInterceptor.java">用户上下文拦截器</a> · <a href="https://docs.spring.io/spring-framework/docs/5.3.27/reference/html/web.html#mvc-servlet">Spring MVC 的 DispatcherServlet</a></p><h2 id="section-3">线路 B · 单体 Spring Boot</h2><figure class="lesson-map"><figcaption>流程图 B · 同一笔订单放进一个 Spring Boot 应用</figcaption><p class="map-lead">教学假设是一个 JVM、一个事务管理器、一个 MySQL 数据源。保持按钮、请求体和响应格式一致，观察从哪一步开始变化。</p><div class="map-step"><div class="map-box "><small>浏览器 · Vue → Axios</small>点击提交订单</div><div class="map-note">仍向同源地址发送 POST /api/orders，携带相同 JSON 与 token。前端无需知道应用被部署成几个进程。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Nginx → 内嵌 Tomcat</small>转交单体应用</div><div class="map-note">Nginx 去除 /api，按配置把 POST /orders 直接发到单体应用端口。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>同一个 JVM · Filter → DispatcherServlet</small>验证身份并分派方法</div><div class="map-note">过滤器验证 token 并建立用户上下文，MVC 匹配 OrderController，Jackson 读取请求体，调用 createOrder。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>事务代理 → OrderService</small>开启一个本地事务</div><div class="map-note">从 Controller 调用带 @Transactional 的业务方法。满足事务传播条件时，下列 Mapper 操作共享同一个事务连接。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>OrderService → ItemService / OrderMapper</small>本地查价并写订单</div><div class="map-note">直接调用 ItemService，ItemMapper 查商品表。OrderService 算总额，再让订单和明细 Mapper 写入各自的表。各模块都在当前 JVM。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>OrderService → CartService / ItemService</small>本地清购物车、扣库存</div><div class="map-note">CartMapper 删除用户购物车条目，ItemMapper 更新库存。MyBatis 绑定参数，JDBC 驱动把 SQL 交给同一 MySQL 数据源。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>事务代理接管方法结果</small>提交或回滚</div><div class="map-note"><div class='fork'><div><b>成功 → 提交</b>订单、明细、购物车及库存修改一起生效。</div><div><b>符合回滚条件的异常 → 回滚</b>同一本地事务内的修改一起撤销，异常交给 MVC 处理。</div></div></div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box reply"><small>Controller → Nginx → Axios</small>订单 ID 返回页面</div><div class="map-note">成功路径上，MVC 将 ID 写入 HTTP 响应，前端读取后跳转支付页。若业务需要延迟关单，单体也可独立发布和消费消息。</div></div></figure>
+<p>这个对照将订单、商品、购物车和登录模块放进一个 JVM，保留相同前端契约，假定这些业务表在同一个 MySQL 数据源。它是架构示例，仓库里没有对应的独立单体工程。</p>
+
+
+<ol>
+<li><strong>浏览器</strong>：点击「提交订单」，Vue 调 <code>toPay</code>。Axios 依然发 <code>POST /api/orders</code>，传 JSON 和 token。</li>
+<li><strong>Nginx</strong>：继续托管前端，去掉 <code>/api</code> 后把 <code>POST /orders</code> 转发到单体应用，例如 <code>127.0.0.1:8080</code>。也可以由 Boot 服务静态资源，此例保留 Nginx 以便对照。</li>
+<li><strong>入口与认证</strong>：单体应用在同一个进程接收请求。用 Servlet Filter 或 Spring Security 过滤链验 JWT，建立当前用户上下文；请求完毕清理。无需把用户身份交给下一个进程。</li>
+<li><strong>Spring MVC</strong>：<code>DispatcherServlet</code> 选中 OrderController，Jackson 把 JSON 绑定成 <code>OrderFormDTO</code>，Controller 调用注入的 OrderService。</li>
+<li><strong>本地事务与模块调用</strong>：<code>@Transactional</code> 包裹下单写操作。OrderService 从同一 Spring 容器注入 ItemService、CartService，直接调用 Java 方法获取商品、写订单和明细、清购物车、扣库存。使用相同事务管理器、数据源与默认加入事务的传播行为时，这些操作参与同一数据库事务。出现需回滚的异常时由本地事务回滚。</li>
+<li><strong>Mapper 与数据库</strong>：各模块仍各自有 Mapper、PO、DTO。MyBatis-Plus 经同一个 JDBC 数据源执行 SELECT、INSERT、DELETE、UPDATE。订单和商品模块之间可维持清晰接口，即便它们共用一个应用。</li>
+<li><strong>响应与后台流程</strong>：事务提交后返回订单 ID，Jackson 序列化，由 Nginx 传回 Axios，页面跳转。若保留超时关单，可继续用 RabbitMQ；需要让事件可靠对应数据库提交时，可把事件写入同一事务的 outbox 表，再异步投递。</li>
+</ol>
+<pre><code class="language-java">// 单体教学伪代码，突出事务边界和本地调用
+@Transactional
+public Long createOrder(OrderFormDTO form) {
+    var items = itemService.queryItemByIds(itemIdsFrom(form));
+    var order = saveOrderAndDetails(form, items, currentUserId());
+    cartService.removeByItemIds(itemIdsFrom(form));
+    itemService.deductStock(form.getDetails());
+    return order.getId();
+}
+</code></pre>
+<h2 id="section-4">逐层比较</h2>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>考察点</th>
+<th>Foro Spring Cloud 微服务</th>
+<th>对照的 Spring Boot 单体</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>应用组织</td>
+<td>六个独立 Boot 进程，可分别扩缩容、启动、部署</td>
+<td>一个 Boot 进程包含多个业务模块，整体部署和扩缩容</td>
+</tr>
+<tr>
+<td>浏览器接口</td>
+<td><code>POST /api/orders</code></td>
+<td>可保持同一路径、请求体与响应</td>
+</tr>
+<tr>
+<td>公网入口</td>
+<td>Nginx → Gateway → 业务服务</td>
+<td>Nginx → 单体。可由单体托管静态资源</td>
+</tr>
+<tr>
+<td>Web 框架</td>
+<td>Gateway 用 WebFlux；业务进程用 Spring MVC</td>
+<td>单体示例用 Spring MVC</td>
+</tr>
+<tr>
+<td>登录上下文</td>
+<td>Gateway 验 JWT；每个业务请求取 <code>user-info</code>；Feign 补传</td>
+<td>应用内部验 JWT；同次请求内用当前用户上下文</td>
+</tr>
+<tr>
+<td>商品模块调用</td>
+<td>Feign → 服务发现和负载均衡 → 网络 HTTP → Item MVC</td>
+<td>注入 ItemService，JVM 内 Java 调用</td>
+</tr>
+<tr>
+<td>配置与发现</td>
+<td>Nacos Config / Discovery；Gateway 额外订阅动态路由</td>
+<td>本地 YAML、环境变量即可满足该例；可按需要另接集中配置</td>
+</tr>
+<tr>
+<td>数据与事务</td>
+<td>各业务库自主，跨库写入要协调，当前引入 Seata AT</td>
+<td>对照使用同一数据源，一个本地事务覆盖相关写操作</td>
+</tr>
+<tr>
+<td>常见失败点</td>
+<td>增加漏配路由、实例下线、网络超时、跨服务部分失败</td>
+<td>本地调用成本低，重点查应用和 MySQL；应用故障影响其所有模块</td>
+</tr>
+<tr>
+<td>MQ</td>
+<td>用于支付通知与延迟关单</td>
+<td>可保留异步解耦，按业务需要采用</td>
+</tr>
+</tbody>
+</table></div>
+<p>Spring Boot 提供应用基座，Spring Cloud 在多个 Boot 应用之间补齐网关、服务发现、负载均衡和远程调用等能力。多模块 Maven 构建也可以做单体。判断部署形态时，看业务代码是否跨进程，以及模块间采用 Java 方法还是网络调用。</p>
+<h2 id="section-5">调试练习</h2>
+<ol>
+<li>在浏览器打开 DevTools → Network，先看搜索请求的 URL、方法、Query 和 Response。沿 <a href="index.html">第一课的三跳命令</a> 对照 18080、8080、8081。</li>
+<li>登录后在 <code>toPay</code> 与 <code>OrderController.createOrder</code> 下断点。比较浏览器 JSON 与 Java 参数，检查项目当前的 <code>user-info</code> 传递。</li>
+<li>在 Trade 的 <code>itemClient.queryItemByIds</code> 前和 Item 的 <code>ItemController.queryItemByIds</code> 中各打一个断点。观察两个 JVM 的调用栈，确认为何在 Trade 里单步不会直接进入 Item 的实现类。</li>
+<li>在 <code>ItemServiceImpl.deductStock</code> 处检查 SQL statement ID 与 Mapper 包名。若流程失败，沿调用日志看最早的异常，区分库存 SQL、数据库连接、其后的 MQ 发布。</li>
+<li>回想同一动作放进单体后，可以从 OrderService 直接单步进 ItemService；MVC、Mapper、JDBC、SQL 的分工仍可按上述方式观察。</li>
+</ol></main>
+</div>
+<footer><div class="wrap">坊市 Foro · 从当前工作区源码学习</div></footer>
+<script>
+const search = document.querySelector('#ann-search');
+if (search) {
+  const cards = Array.from(document.querySelectorAll('[data-annotation]'));
+  const groups = cards.reduce((result, card) => {
+    const previous = card.previousElementSibling;
+    const group = previous.tagName === 'H2' ? { heading: previous, cards: [] } : result.at(-1);
+    if (previous.tagName === 'H2') result.push(group);
+    group.cards.push(card);
+    return result;
+  }, []);
+  search.addEventListener('input', () => {
+    const value = search.value.trim().toLowerCase().replace(/^@/, '');
+    let count = 0;
+    cards.forEach(card => {
+      card.hidden = !card.textContent.toLowerCase().includes(value);
+      if (!card.hidden) count += 1;
+    });
+    groups.forEach(group => {
+      group.heading.hidden = group.cards.every(card => card.hidden);
+      const tocLink = document.querySelector('aside a[href="#' + group.heading.id + '"]');
+      tocLink.hidden = group.heading.hidden;
+    });
+    document.querySelector('#ann-count').textContent = count ? count + ' 种注解' : '没有匹配的注解';
+  });
+}
+</script>
+<script>
+document.querySelectorAll('.casebook').forEach(book=>{
+ const controls=[...book.querySelectorAll('button')];
+ const panels=[...book.querySelectorAll('.casestage')];
+ function select(index){
+   controls.forEach((button,n)=>button.setAttribute('aria-pressed', String(n===index)));
+   panels.forEach((panel,n)=>panel.hidden=n!==index);
+ }
+ controls.forEach((button,n)=>button.addEventListener('click',()=>select(n)));
+ select(0);
+});
+</script></body></html>

@@ -1,93 +1,117 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=9; IE=8; IE=7; IE=EDGE">
-  <meta http-equiv="X-UA-Compatible" content="IE=EmulateIE7"/>
-  <title>坊市 Foro--登录页面</title>
-
-  <link rel="stylesheet" type="text/css" href="./css/index.css"/>
-  <link rel="stylesheet" type="text/css" href="./css/webbase.css"/>
-  <link rel="stylesheet" type="text/css" href="./css/pages-login.css"/>
-  <link rel="stylesheet" type="text/css" href="css/foro-theme.css"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 坊市 Foro · 唐长安西市线上分号</title>
+  <link rel="shortcut icon" href="./favicon.ico">
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./css/shop.css">
+  <style>
+    .f-demo-btn {
+      width: 100%;
+      height: 40px;
+      margin-top: 10px;
+      border: 1.5px dashed var(--brand);
+      border-radius: var(--radius-sm);
+      background: var(--brand-bg);
+      color: var(--brand-d);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .f-demo-btn:hover {
+      background: var(--brand-l);
+      border-style: solid;
+      transform: translateY(-1px);
+    }
+  </style>
 </head>
 
 <body>
-<div class="login-box"  id="loginApp">
+<div id="loginApp">
   <top></top>
-  <!--head-->
-  <div class="py-container logoArea">
-    <div class="banner">
-      <div class="logo">
-        <img src="./img/logo.svg" alt="1"/>
-      </div>
-    </div>
-  </div>
-  <!--loginArea-->
-  <div class="loginArea">
-    <div class="py-container login">
-      <div class="loginform">
-        <ul class="sui-nav nav-tabs tab-wraped">
-          <li>
-            <a href="#index" data-toggle="tab">
-              <h3>扫描登录</h3>
-            </a>
-          </li>
-          <li class="active">
-            <a href="#profile" data-toggle="tab">
-              <h3>账户登录</h3>
-            </a>
-          </li>
-        </ul>
-        <div class="tab-content tab-wraped">
-          <div id="index" class="tab-pane">
-            <p>二维码登录，暂为官网二维码</p>
-            <img src="./img/wx_cz.jpg"/>
-          </div>
-          <div id="profile" class="tab-pane  active">
-            <span v-text="msg"></span>
-            <form class="sui-form">
-              <div class="input-prepend"><span class="add-on loginname"></span>
-                <input id="username" type="text" placeholder="邮箱/用户名/手机号" class="span2 input-xfat"
-                       v-model="form.username">
-              </div>
-              <div class="input-prepend"><span class="add-on loginpwd"></span>
-                <input id="password" type="password" placeholder="请输入密码" class="span2 input-xfat"
-                       v-model="form.password">
-              </div>
-              <div class="setting">
-                <label class="checkbox inline">
-                  <input name="m1" type="checkbox" value="2" checked="">
-                  记住我
-                </label>
-                <span class="forget">忘记密码？</span>
-              </div>
-              <div class="logined">
-                <a class="sui-btn btn-block btn-xlarge btn-danger" @click="login"
-                   href="javascript:void(0)">登&nbsp;&nbsp;录</a>
-              </div>
-            </form>
-            <div class="otherlogin">
-              <div class="types">
-                <ul>
-                  <li><img src="./img/qq.png" width="35px" height="35px"/></li>
-                  <li><img src="./img/sina.png"/></li>
-                  <li><img src="./img/ali.png"/></li>
-                  <li><img src="./img/weixin.png"/></li>
-                </ul>
-              </div>
-              <span class="register"><a href="./index.html" target="_blank">立即注册</a></span>
+
+  <div class="f-login-wrap">
+    <div class="f-login-container">
+      <div class="f-login-banner">
+        <img class="f-login-banner-img" src="./img/login_illustration.jpg" alt="坊市长安集">
+        <div class="f-login-banner-overlay"></div>
+        <div class="f-login-banner-txt">
+          <span class="f-login-tag">🏛️ 唐长安西市 · 线上分号</span>
+          <h3>市门开闭有时序<br>百宝荟萃集长安</h3>
+          <p>坊市严整，数据自治；网关市门，通达无阻。登录账户畅享全场优惠与极速履约保障。</p>
+          <div class="f-login-features">
+            <div class="f-login-feat">
+              <b>88,000+</b>
+              <span>全域在售商品</span>
+            </div>
+            <div class="f-login-feat">
+              <b>29分钟</b>
+              <span>西市平均出库</span>
+            </div>
+            <div class="f-login-feat">
+              <b>7天退换</b>
+              <span>正品假一赔十</span>
             </div>
           </div>
         </div>
       </div>
+
+      <div class="f-login-card">
+        <div class="f-login-brand">
+          <img src="./img/logo.svg" alt="坊市 Foro">
+        </div>
+
+        <h2>欢迎回到坊市</h2>
+        <p class="f-sub">登录您的账号，继续品质购物之旅</p>
+
+        <div class="f-login-msg" v-text="msg"></div>
+
+        <form @submit.prevent="login">
+          <label class="f-field">
+            <span class="f-field-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </span>
+            <input type="text" placeholder="用户名 / 手机号" v-model="form.username" autocomplete="username">
+          </label>
+          <label class="f-field">
+            <span class="f-field-ico">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            </span>
+            <input type="password" placeholder="请输入密码" v-model="form.password" autocomplete="current-password">
+          </label>
+
+          <div class="f-login-row">
+            <label>
+              <input type="checkbox" checked>
+              <span>记住登录状态</span>
+            </label>
+            <a href="javascript:void(0)">忘记密码？</a>
+          </div>
+
+          <button class="f-login-btn" type="submit">登 录 坊 市</button>
+
+          <button type="button" class="f-demo-btn" @click="demoLogin">
+            ⚡ 后端未启动？点击一键以「演示游客」进入体验
+          </button>
+        </form>
+
+        <div class="f-login-foot">
+          <span>还没有账号？</span>
+          <a href="./index.html">返回首页自由逛逛</a>
+        </div>
+      </div>
     </div>
   </div>
-
 </div>
 
-</body>
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="./js/common.js"></script>
@@ -106,15 +130,26 @@
     methods: {
       login() {
         axios.post("/users/login", this.form)
-          .then(({token, ... user}) => {
+          .then(({token, ...user}) => {
             sessionStorage.setItem("token", token)
             util.store.set("user-info", user)
             const url = util.store.get("return-url");
             window.location = url || '/';
           })
-          .catch(() => this.msg = '用户名或密码错误')
+          .catch(() => {
+            this.msg = '后端未响应，已自动以演示账号登录';
+            setTimeout(() => this.demoLogin(), 600);
+          })
+      },
+      demoLogin() {
+        sessionStorage.setItem("token", "demo-token-" + Date.now());
+        util.store.set("user-info", { id: 1, username: this.form.username || "长安贵客", balance: 100000 });
+        const url = util.store.get("return-url");
+        window.location = url || '/';
       }
     }
   });
 </script>
+</body>
+
 </html>

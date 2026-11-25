@@ -1,0 +1,8 @@
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+springfox:
+  documentation:
+    auto-startup: true

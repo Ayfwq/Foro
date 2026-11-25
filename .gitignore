@@ -4,17 +4,52 @@
 *.iml
 *.iws
 *.ipr
+/.vscode/
+/.codex/
 
 # --- 构建与运行时产物 ---
 **/target/
 *.class
+*.jar
+*.war
 *.log
 /logs/
 /backend/logs/
 
 # --- 本地私有配置 ---
+.env
+.env.*
+*.env
+!.env.example
+.envrc
+.secrets/
+secrets/
+*.local.conf
+*.local.properties
+*.local.yml
+*.local.yaml
+**/application-dev.yml
 **/application-dev.yaml
+**/application-dev.properties
+**/application-local.yml
 **/application-local.yaml
+**/application-local.properties
+**/bootstrap-local.yml
+**/bootstrap-local.yaml
+**/bootstrap-local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+id_rsa
+id_ed25519
+*.dump
+*.sql.gz
+*.sql
+!/backend/sql/00-seata-undo-log.sql
+/deploy/mysql-init/
 
 # --- 工具缓存 ---
 /.workbuddy/

@@ -1,0 +1,14 @@
+seata:
+  # 没有部署 Seata Server 时设为 false，@GlobalTransactional 退化为本地事务
+  enabled: ${SEATA_ENABLED:true}
+  application-id: ${spring.application.name}
+  tx-service-group: foro-tx-group
+  service:
+    vgroup-mapping:
+      foro-tx-group: default
+    grouplist:
+      default: ${SEATA_ADDR:127.0.0.1:8091}
+  registry:
+    type: file
+  config:
+    type: file

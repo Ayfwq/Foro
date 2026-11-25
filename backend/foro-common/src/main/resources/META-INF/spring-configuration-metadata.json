@@ -11,13 +11,13 @@
     },
     {
       "name": "foro.jwt",
-      "type": "com.foro.config.SecurityConfig",
-      "sourceType": "com.foro.config.JwtProperties"
+      "type": "com.foro.gateway.config.SecurityConfig",
+      "sourceType": "com.foro.gateway.config.JwtProperties"
     },
     {
       "name": "foro.auth",
-      "type": "com.foro.config.MvcConfig",
-      "sourceType": "com.foro.config.AuthProperties"
+      "type": "com.foro.gateway.config.AuthProperties",
+      "sourceType": "com.foro.gateway.config.AuthProperties"
     }
   ],
   "properties": [
@@ -48,8 +48,7 @@
     {
       "name": "foro.mq.password",
       "type": "java.lang.String",
-      "description": "rabbitmq的密码",
-      "defaultValue": "123321"
+      "description": "rabbitmq的密码"
     },
     {
       "name": "foro.mq.listener.retry.enable",
@@ -85,7 +84,7 @@
       "name": "foro.db.host",
       "type": "java.lang.String",
       "description": "数据库地址",
-      "defaultValue": "192.168.150.101"
+      "defaultValue": "127.0.0.1"
     },
     {
       "name": "foro.db.port",
@@ -108,8 +107,7 @@
     {
       "name": "foro.db.pw",
       "type": "java.lang.String",
-      "description": "数据库密码",
-      "defaultValue": "123"
+      "description": "数据库密码"
     },
     {
       "name": "foro.swagger.title",

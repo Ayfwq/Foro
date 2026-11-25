@@ -1,0 +1,12 @@
+logging:
+  level:
+    root: info
+    com.foro: debug
+  # 相对路径落在各服务启动时的工作目录下，避免硬编码盘符导致的路径错误
+  file:
+    name: logs/${spring.application.name}.log
+  logback:
+    rollingpolicy:
+      max-file-size: 10MB
+      max-history: 7
+      total-size-cap: 200MB

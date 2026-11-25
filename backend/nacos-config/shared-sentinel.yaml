@@ -1,0 +1,8 @@
+spring:
+  cloud:
+    sentinel:
+      transport:
+        dashboard: ${SENTINEL_DASHBOARD:127.0.0.1:8090}
+        port: 8719
+      # false：控制台未启动时不阻塞服务启动
+      eager: false

@@ -11,7 +11,8 @@ import org.springframework.context.annotation.Bean;
 public class DefaultFeignConfig {
     @Bean
     public Logger.Level feignLoggerLevel() {
-        return Logger.Level.FULL;
+        // The balance deduction client sends sensitive parameters. Keep request logging off.
+        return Logger.Level.NONE;
     }
 
     //用于微服务间调用时自动传递请求头

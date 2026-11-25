@@ -2,9 +2,9 @@ server:
   port: 8085
 foro:
   jwt:
-    location: classpath:foro.jks
-    alias: foro
-    password: foro123
+    location: ${FORO_JWT_KEYSTORE}
+    alias: ${FORO_JWT_ALIAS:foro}
+    password: ${FORO_JWT_PASSWORD}
     tokenTTL: 30m
   db:
     database: foro-user

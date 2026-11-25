@@ -30,10 +30,30 @@ const menu = {
     }
   },
   created() {
-    let userId = util.getUser().userId;
+    const defaultMenus = [
+      { id: 1, name: "控制台总览", icon: "el-icon-data-analysis", path: "/" },
+      { id: 2, name: "商品分类管理", icon: "el-icon-folder-opened", path: "/goods/category" },
+      { id: 3, name: "商品信息管理", icon: "el-icon-goods", path: "/goods/list" },
+      { id: 4, name: "菜单权限管理", icon: "el-icon-menu", path: "/auth/menu" },
+      { id: 5, name: "角色分配管理", icon: "el-icon-s-custom", path: "/auth/role" },
+      { id: 6, name: "运营用户管理", icon: "el-icon-user", path: "/auth/user" },
+      { id: 7, name: "长安学堂档案", icon: "el-icon-reading", path: "/class/student" }
+    ];
+
+    let user = util.getUser();
+    if (!user || !user.userId) {
+      this.menus = defaultMenus;
+      return;
+    }
+
+    let userId = user.userId;
     // 1.通过ajax查询当前用户的菜单信息
     axios.get("/users/"+userId+"/menus")
       .then(resp => {
+        if (!resp || !resp.data || resp.data.length === 0) {
+          this.menus = defaultMenus;
+          return;
+        }
         let menus = {};
         // 重新组装
         resp.data.forEach(m => {
@@ -43,16 +63,19 @@ const menu = {
           menus[m.parentId].push(m);
         })
         // 找出父菜单
-        let data = menus[0];
+        let data = menus[0] || defaultMenus;
         // 填充子菜单
         data.forEach(d => {
-          d.submenus = menus[d.id];
+          if (menus[d.id]) {
+            d.submenus = menus[d.id];
+          }
         })
         // 赋值
         this.menus = data;
       })
       .catch(err => {
-        console.log(err);
+        console.log("加载动态菜单异常，启用演示默认菜单", err);
+        this.menus = defaultMenus;
       })
   }
 }

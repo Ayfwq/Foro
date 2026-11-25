@@ -186,6 +186,8 @@ sequenceDiagram
 | `foro-pay` | `pay_order`（业务订单号、支付渠道、金额、状态） |
 | `foro-user` | `user`、`address` |
 
+> 数据来自课程原始导出 `hm-*.sql`，导入时已将库名由 `hm-` 替换为 `foro-`；各服务的 `foro.db.database` 配置项指向这些库。
+
 订单状态：`1` 待支付、`2` 已支付、`5` 已关闭。
 
 ## 关键设计
@@ -224,11 +226,30 @@ Feign 客户端通过 `fallbackFactory` 提供降级实现，下游异常时返�
 
 **后端（`backend/`）**
 
-1. **初始化数据库**：创建 5 个库（`foro-item`、`foro-cart`、`foro-trade`、`foro-pay`、`foro-user`）并导入建表脚本。
+1. **初始化数据库**：依次导入 `CloudLearn/hm-user.sql`、`hm-item.sql`、`hm-cart.sql`、`hm-trade.sql`、`hm-pay.sql`（导入时把库名 `hm-` 替换为 `foro-`），再执行 `backend/sql/00-seata-undo-log.sql` 补齐 Seata 的 `undo_log` 表。
+   如果导入了原始演示数据，使用前请在本地为演示账号重设密码。
 2. **配置 Nacos**：在 `DEFAULT_GROUP` 下建立共享配置（数据源、日志、Swagger、Sentinel、Feign、Seata、RabbitMQ 连接）与 `gateway-routes.json` 路由表。
 3. **修改注册中心地址**：各服务 `bootstrap.yml` 中的 `spring.cloud.nacos.server-addr` 指向自己的 Nacos 实例。
 4. **按顺序启动**：在 `backend/` 目录下执行 `mvn -pl foro-common,foro-api -am install` 后启动各服务，`foro-gateway` 最后启动；网关启动时会拉取已注册的服务列表。
 5. **验证**：访问 `http://localhost:8080/doc.html` 查看聚合文档，或直接调用 `http://localhost:8080/search/list?key=手机`。
+
+**本地凭据准备**
+
+在启动服务前，从项目根目录运行以下 PowerShell 命令。`keytool` 会提示输入密码，请使用新密码，并让密钥条目的密码与密钥库一致。
+
+```powershell
+New-Item -ItemType Directory -Force .secrets | Out-Null
+keytool -genkeypair -alias foro -keyalg RSA -keysize 2048 -validity 365 -storetype JKS -keystore .secrets/foro.jks -dname 'CN=Foro Local'
+$env:FORO_JWT_KEYSTORE = ([Uri]::new((Resolve-Path .secrets/foro.jks).Path)).AbsoluteUri
+$env:FORO_JWT_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'JWT 密钥库密码' -AsSecureString)).Password
+$env:FORO_DB_PW = [System.Net.NetworkCredential]::new('', (Read-Host 'MySQL 密码' -AsSecureString)).Password
+$env:RABBITMQ_USER = Read-Host 'RabbitMQ 用户名'
+$env:RABBITMQ_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'RabbitMQ 密码' -AsSecureString)).Password
+```
+
+网关和用户服务需使用同一份密钥库和别名。替换密钥后，原 JWT 将无法通过校验，用户需要重新登录。业务服务从环境变量读取数据库密码，交易和支付服务还需 RabbitMQ 凭据。请将更新后的 `shared-jdbc.yaml`、`shared-amqp.yaml` 和 `shared-feign.yaml` 发布到实际使用的 Nacos，再重启相关服务。
+
+在设置了变量的同一个终端启动应用。使用 IDEA 时，把变量配置到相应的运行配置中，并保持该配置为本地配置。`.env.example` 仅列出变量名，Spring Boot 直接启动时不会自动读取 `.env`。真实凭据、密钥库、数据库导出和本地配置应保存在 Git 忽略的路径中。
 
 **前端（`front/`）**
 

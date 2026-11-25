@@ -1,1236 +1,596 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 
 <head>
-  <meta charset="utf-8"/>
-  <meta http-equiv="X-UA-Compatible" content="IE=EmulateIE7"/>
-  <title>坊市 Foro</title>
-
-  <link rel="stylesheet" type="text/css" href="css/webbase2.css"/>
-  <link rel="stylesheet" type="text/css" href="css/pages-index.css"/>
-
-  <style type="text/css">
-      .carousel-inner, .carousel-inner div {
-          z-index: 9;
-      }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>坊市 Foro · 唐长安西市好物精选</title>
+  <link rel="shortcut icon" href="./favicon.ico">
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./css/shop.css?v=2.3">
+  <link rel="stylesheet" href="./css/home.css?v=2.3">
+  <style>
+    .h-arrow {
+      position: absolute !important;
+      top: 50% !important;
+      transform: translateY(-50%) !important;
+      width: 42px !important;
+      height: 42px !important;
+      border-radius: 50% !important;
+      background: rgba(15, 23, 42, 0.65) !important;
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
+      border: 1px solid rgba(255, 255, 255, 0.28) !important;
+      color: #ffffff !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      cursor: pointer !important;
+      z-index: 25 !important;
+      opacity: 0.8 !important;
+      transition: all .25s ease !important;
+      outline: none !important;
+    }
+    .h-banner:hover .h-arrow { opacity: 1 !important; }
+    .h-arrow:hover {
+      background: rgba(13, 148, 136, 0.95) !important;
+      border-color: #5eead4 !important;
+      transform: translateY(-50%) scale(1.1) !important;
+    }
+    .h-arrow-prev { left: 18px !important; }
+    .h-arrow-next { right: 18px !important; }
+    @media (max-width: 860px) {
+      .h-arrow-next { right: 18px !important; }
+    }
+    .h-dots {
+      position: absolute !important;
+      left: 48px !important;
+      bottom: 26px !important;
+      display: flex !important;
+      gap: 8px !important;
+      z-index: 25 !important;
+    }
+    .h-dots i {
+      position: relative !important;
+      width: 24px !important;
+      height: 5px !important;
+      border-radius: 3px !important;
+      background: rgba(255, 255, 255, 0.3) !important;
+      cursor: pointer !important;
+      overflow: hidden !important;
+      transition: width .3s ease, background .25s !important;
+      display: block !important;
+    }
+    .h-dots i:hover { background: rgba(255, 255, 255, 0.65) !important; }
+    .h-dots i.on {
+      width: 44px !important;
+      background: rgba(255, 255, 255, 0.35) !important;
+    }
+    .h-dot-progress {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      bottom: 0 !important;
+      background: #5eead4 !important;
+      border-radius: 3px !important;
+      animation: hProgress 3.8s linear forwards !important;
+    }
+    @keyframes hProgress {
+      from { width: 0%; }
+      to { width: 100%; }
+    }
   </style>
-  <link rel="stylesheet" type="text/css" href="css/foro-theme.css"/>
 </head>
 
 <body>
 <div id="indexApp">
-  <!-- 头部栏位 -->
-  <div id="nav-bottom">
-    <top></top>
-    <div class='header' id='headApp'>
-      <div class='py-container'>
-        <div class='yui3-g Logo'>
-          <div class='yui3-u Left logoArea'>
-            <a href="/">
-              <div class="logo">
-                <img src="./img/logo.svg" alt="1"/>
-              </div>
-            </a>
-          </div>
-          <div class='yui3-u Center searchArea'>
-            <div class='search' style="font-weight:bold">
-              <div action='' class='sui-form form-inline'>
-                <!--searchAutoComplete-->
-                <div class='input-append'>
-                  <input style="font-weight:bold" type='text' id='autocomplete' v-model='key' @keyup="handleKey($event)"
-                         @click.stop="" autocomplete="off" class='input-error input-xxlarge'
-                         @focus="showOption=true&&options.length>0"/>
-                  <button @click='search' class='sui-btn btn-xlarge btn-danger' type='button'>搜索</button>
-                </div>
-                <div v-show="showOption"
-                     style="position: absolute;z-index:9999;border: 1px lightgrey solid;overflow-y:auto; height: 150px">
-                  <ul style="list-style: none;margin-top: 0; background-color: #fff;width: 500px;">
-                    <li :style="{cursor: 'pointer',width: '500px','background-color':index===i ? '#ddd':'#fff'}"
-                        v-for="(option, i) in options" @mouseover="index=i"
-                        @click.self.prevent="selectOption(option)">
-                      {{option}}
-                    </li>
-                  </ul>
-                </div>
-              </div>
+  <top></top>
 
-            </div>
-            <div class='hotwords'>
-              <ul>
-                <li class='f-item'>坊市首发</li>
-                <li class='f-item'>亿元优惠</li>
-                <li class='f-item'>9.9元团购</li>
-                <li class='f-item'>每满99减30</li>
-                <li class='f-item'>亿元优惠</li>
-                <li class='f-item'>9.9元团购</li>
-                <li class='f-item'>办公用品</li>
-              </ul>
-            </div>
-          </div>
-          <div class='yui3-u Right shopArea'>
-            <div class='fr shopcar'>
-              <div class='show-shopcar' id='shopcar'>
-                <span class='car'></span>
-                <a class='sui-btn btn-default btn-xlarge' href='/cart.html'>
-                  <span>我的购物车</span>
-                  <i class='shopnum'>{{carts.length}}</i>
-                </a>
-                <div class='clearfix shopcarlist' id='shopcarlist' style='display:none'>
-                  <p>'啊哦，你的购物车还没有商品哦！'</p>
-                  <p>'啊哦，你的购物车还没有商品哦！'</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class='yui3-g '>
-          <div class='yui3-u Left all-sort'>
-            <h4></h4>
-          </div>
-          <div class='yui3-u Center navArea' style="z-index: 50">
-            <ul class='nav'>
-              <li class='f-item'>服装城</li>
-              <li class='f-item'>美妆馆</li>
-              <li class='f-item'>坊市超市</li>
-              <li class='f-item'>全球购</li>
-              <li class='f-item'>闪购</li>
-              <li class='f-item'>团购</li>
-              <li class='f-item'>有趣</li>
-              <li class='f-item'><a href='/search.html' target='_blank'>秒杀</a></li>
-            </ul>
-          </div>
-          <div class='yui3-u Right'></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <!--分类列表-->
-  <div>
-    <div class="sort">
-      <div class="py-container">
-        <div class="yui3-g SortList ">
-          <div class="yui3-u Left all-sort-list">
-            <div class="all-sort-list2">
-              <div class="item bo">
-                <h3><a href="">图书、音像、数字商品</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书</a></dt>
-                      <dd><a href="">免费</a><em><a href="">小说</a></em><a href="">励志与成功</a><em><a
-                          href="">婚恋/两性</a></em><em><a
-                          href="">文学</a></em><em><a href="">经管</a></em><em><a href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">家用电器</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书1</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                    <dl class="fore8">
-                      <dt>科技</dt>
-                      <dd><em><a href="">科普</a></em><em><a href="">IT</a></em><em><a href="">建筑</a></em><em><a href="">医学</a></em><em><a
-                          href="">工业技术</a></em><em><a href="">电子/通信</a></em><em><a href="">农林</a></em><em><a href="">科学与自然</a></em>
-                      </dd>
-                    </dl>
-                    <dl class="fore9">
-                      <dt>少儿</dt>
-                      <dd><em><a href="">少儿</a></em><em><a href="">0-2岁</a></em><em><a href="">3-6岁</a></em><em><a
-                          href="">7-10岁</a></em><em><a href="">11-14岁</a></em></dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">手机、数码</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书2</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">电脑、办公</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书3</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                    <dl class="fore8">
-                      <dt>科技</dt>
-                      <dd><em><a href="">科普</a></em><em><a href="">IT</a></em><em><a href="">建筑</a></em><em><a href="">医学</a></em><em><a
-                          href="">工业技术</a></em><em><a href="">电子/通信</a></em><em><a href="">农林</a></em><em><a href="">科学与自然</a></em>
-                      </dd>
-                    </dl>
-                    <dl class="fore9">
-                      <dt>少儿</dt>
-                      <dd><em><a href="">少儿</a></em><em><a href="">0-2岁</a></em><em><a href="">3-6岁</a></em><em><a
-                          href="">7-10岁</a></em><em><a href="">11-14岁</a></em></dd>
-                    </dl>
-                    <dl class="fore10">
-                      <dt>教育</dt>
-                      <dd><em><a href="">教材教辅</a></em><em><a href="">考试</a></em><em><a href="">外语学习</a></em></dd>
-                    </dl>
-                    <dl class="fore11">
-                      <dt>其它</dt>
-                      <dd><em><a href="">英文原版书</a></em><em><a href="">港台图书</a></em><em><a href="">工具书</a></em><em><a
-                          href="">套装书</a></em><em><a href="">杂志/期刊</a></em></dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">家居、家具、家装、厨具</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书4</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                    <dl class="fore8">
-                      <dt>科技</dt>
-                      <dd><em><a href="">科普</a></em><em><a href="">IT</a></em><em><a href="">建筑</a></em><em><a href="">医学</a></em><em><a
-                          href="">工业技术</a></em><em><a href="">电子/通信</a></em><em><a href="">农林</a></em><em><a href="">科学与自然</a></em>
-                      </dd>
-                    </dl>
-                    <dl class="fore9">
-                      <dt>少儿</dt>
-                      <dd><em><a href="">少儿</a></em><em><a href="">0-2岁</a></em><em><a href="">3-6岁</a></em><em><a
-                          href="">7-10岁</a></em><em><a href="">11-14岁</a></em></dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">服饰内衣</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书5</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                    <dl class="fore8">
-                      <dt>科技</dt>
-                      <dd><em><a href="">科普</a></em><em><a href="">IT</a></em><em><a href="">建筑</a></em><em><a href="">医学</a></em><em><a
-                          href="">工业技术</a></em><em><a href="">电子/通信</a></em><em><a href="">农林</a></em><em><a href="">科学与自然</a></em>
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">个护化妆</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书6</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                    <dl class="fore8">
-                      <dt>科技</dt>
-                      <dd><em><a href="">科普</a></em><em><a href="">IT</a></em><em><a href="">建筑</a></em><em><a href="">医学</a></em><em><a
-                          href="">工业技术</a></em><em><a href="">电子/通信</a></em><em><a href="">农林</a></em><em><a href="">科学与自然</a></em>
-                      </dd>
-                    </dl>
-                    <dl class="fore9">
-                      <dt>少儿</dt>
-                      <dd><em><a href="">少儿</a></em><em><a href="">0-2岁</a></em><em><a href="">3-6岁</a></em><em><a
-                          href="">7-10岁</a></em><em><a href="">11-14岁</a></em></dd>
-                    </dl>
-                    <dl class="fore10">
-                      <dt>教育</dt>
-                      <dd><em><a href="">教材教辅</a></em><em><a href="">考试</a></em><em><a href="">外语学习</a></em></dd>
-                    </dl>
-                    <dl class="fore11">
-                      <dt>其它</dt>
-                      <dd><em><a href="">英文原版书</a></em><em><a href="">港台图书</a></em><em><a href="">工具书</a></em><em><a
-                          href="">套装书</a></em><em><a href="">杂志/期刊</a></em></dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">运动健康</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书7</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                  </div>
-                  <div class="cat-right">
-                    <dl class="categorys-brands" clstag="homepage|keycount|home2013|0601d">
-                      <dt>推荐品牌出版商</dt>
-                      <dd>
-                        <ul>
-                          <li>
-                            <a href="">中华书局</a>
-                          </li>
-                          <li>
-                            <a href="">人民邮电出版社</a>
-                          </li>
-                        </ul>
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">汽车用品</a></h3>
-                <div class="item-list clearfix">
-                  <div class="subitem">
-                    <dl class="fore1">
-                      <dt><a href="">电子书8</a></dt>
-                      <dd><em><a href="">免费</a></em><em><a href="">小说</a></em><em><a href="">励志与成功</a></em><em><a
-                          href="">婚恋/两性</a></em><em><a href="">文学</a></em><em><a href="">经管</a></em><em><a
-                          href="">畅读VIP</a></em></dd>
-                    </dl>
-                    <dl class="fore2">
-                      <dt><a href="">数字音乐</a></dt>
-                      <dd><em><a href="">通俗流行</a></em><em><a href="">古典音乐</a></em><em><a href="">摇滚说唱</a></em><em><a
-                          href="">爵士蓝调</a></em><em><a href="">乡村民谣</a></em><em><a href="">有声读物</a></em></dd>
-                    </dl>
-                    <dl class="fore3">
-                      <dt><a href="">音像</a></dt>
-                      <dd><em><a href="">音乐</a></em><em><a href="">影视</a></em><em><a href="">教育音像</a></em><em><a
-                          href="">游戏</a></em></dd>
-                    </dl>
-                    <dl class="fore4">
-                      <dt>文艺</dt>
-                      <dd><em><a href="">小说</a></em><em><a href="">文学</a></em><em><a href="">青春文学</a></em><em><a
-                          href="">传记</a></em><em><a href="">艺术</a></em></dd>
-                    </dl>
-                    <dl class="fore5">
-                      <dt>人文社科</dt>
-                      <dd><em><a href="">历史</a></em><em><a href="">心理学</a></em><em><a href="">政治/军事</a></em><em><a
-                          href="">国学/古籍</a></em><em><a href="">哲学/宗教</a></em><em><a href="">社会科学</a></em></dd>
-                    </dl>
-                    <dl class="fore6">
-                      <dt>经管励志</dt>
-                      <dd><em><a href="">经济</a></em><em><a href="">金融与投资</a></em><em><a href="">管理</a></em><em><a
-                          href="">励志与成功</a></em></dd>
-                    </dl>
-                    <dl class="fore7">
-                      <dt>生活</dt>
-                      <dd><em><a href="">家庭与育儿</a></em><em><a href="">旅游/地图</a></em><em><a href="">烹饪/美食</a></em><em><a
-                          href="">时尚/美妆</a></em><em><a href="">家居</a></em><em><a href="">婚恋与两性</a></em><em><a href="">娱乐/休闲</a></em><em><a
-                          href="">健身与保健</a></em><em><a href="">动漫/幽默</a></em><em><a href="">体育/运动</a></em></dd>
-                    </dl>
-                    <dl class="fore8">
-                      <dt>科技</dt>
-                      <dd><em><a href="">科普</a></em><em><a href="">IT</a></em><em><a href="">建筑</a></em><em><a href="">医学</a></em><em><a
-                          href="">工业技术</a></em><em><a href="">电子/通信</a></em><em><a href="">农林</a></em><em><a href="">科学与自然</a></em>
-                      </dd>
-                    </dl>
-                  </div>
-                </div>
-              </div>
-              <div class="item">
-                <h3><a href="">彩票、旅行</a></h3>
-              </div>
-              <div class="item">
-                <h3><a href="">理财、众筹</a></h3>
-              </div>
-              <div class="item">
-                <h3><a href="">母婴、玩具</a></h3>
-              </div>
-              <div class="item">
-                <h3><a href="">箱包</a></h3>
-              </div>
-              <div class="item">
-                <h3><a href="">运动户外</a></h3>
-              </div>
-              <div class="item">
-                <h3><a href="">箱包</a></h3>
-              </div>
-            </div>
-          </div>
-          <div class="yui3-u Center banerArea">
-            <!--banner轮播-->
-            <div id="myCarousel" data-ride="carousel" data-interval="4000" class="sui-carousel slide">
-              <ol class="carousel-indicators">
-                <li data-target="#myCarousel" data-slide-to="0" class="active"></li>
-                <li data-target="#myCarousel" data-slide-to="1"></li>
-                <li data-target="#myCarousel" data-slide-to="2"></li>
-              </ol>
-              <div class="carousel-inner">
-                <div class="active item">
-                  <a href="/">
-                    <img src="img/banner1.png"/>
-                  </a>
-                </div>
-                <div class="item">
-                  <a href="/">
-                    <img src="img/banner2.jpg"/>
-                  </a>
-                </div>
-                <div class="item">
-                  <a href="/">
-                    <img src="img/banner2.jpg"/>
-                  </a>
+  <header class="f-header f-header-lg">
+    <div class="f-wrap">
+      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
 
-                </div>
-              </div>
-              <a href="#myCarousel" data-slide="prev" class="carousel-control left">‹</a><a href="#myCarousel"
-                                                                                            data-slide="next"
-                                                                                            class="carousel-control right">›</a>
-            </div>
-          </div>
-          <div class="yui3-u Right">
-            <div class="news">
-              <h4><em class="fl">坊市快报</em><span class="fr tip">更多 ></span></h4>
-              <div class="clearix"></div>
-              <ul class="news-list unstyled">
-                <li>
-                  <span class="bold">[特惠]</span>备战开学季 全民半价购数码
-                </li>
-                <li>
-                  <span class="bold">[公告]</span>备战开学季 全民半价购数码
-                </li>
-                <li>
-                  <span class="bold">[特惠]</span>备战开学季 全民半价购数码
-                </li>
-                <li>
-                  <span class="bold">[公告]</span>备战开学季 全民半价购数码
-                </li>
-                <li>
-                  <span class="bold">[特惠]</span>备战开学季 全民半价购数码
-                </li>
-              </ul>
-            </div>
-            <ul class="yui3-g Lifeservice">
-              <li class="yui3-u-1-4 life-item tab-item">
-                <i class="list-item list-item-1"></i>
-                <span class="service-intro">话费</span>
-              </li>
-              <li class="yui3-u-1-4 life-item tab-item">
-                <i class="list-item list-item-2"></i>
-                <span class="service-intro">机票</span>
-              </li>
-              <li class="yui3-u-1-4 life-item tab-item">
-                <i class="list-item list-item-3"></i>
-                <span class="service-intro">电影票</span>
-              </li>
-              <li class="yui3-u-1-4 life-item tab-item">
-                <i class="list-item list-item-4"></i>
-                <span class="service-intro">游戏</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-5"></i>
-                <span class="service-intro">彩票</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-6"></i>
-                <span class="service-intro">加油站</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-7"></i>
-                <span class="service-intro">酒店</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-8"></i>
-                <span class="service-intro">火车票</span>
-              </li>
-              <li class="yui3-u-1-4 life-item  notab-item">
-                <i class="list-item list-item-9"></i>
-                <span class="service-intro">众筹</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-10"></i>
-                <span class="service-intro">理财</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-11"></i>
-                <span class="service-intro">礼品卡</span>
-              </li>
-              <li class="yui3-u-1-4 life-item notab-item">
-                <i class="list-item list-item-12"></i>
-                <span class="service-intro">白条</span>
-              </li>
-            </ul>
-            <div class="life-item-content">
-              <div class="life-detail">
-                <i class="close">关闭</i>
-                <p>话费充值</p>
-                <form action="" class="sui-form form-horizontal">
-                  号码：<input type="text" id="inputphoneNumber" placeholder="输入你的号码"/>
-                </form>
-                <button class="sui-btn btn-danger">快速充值</button>
-              </div>
-              <div class="life-detail">
-                <i class="close">关闭</i> 机票
-              </div>
-              <div class="life-detail">
-                <i class="close">关闭</i> 电影票
-              </div>
-              <div class="life-detail">
-                <i class="close">关闭</i> 游戏
-              </div>
-            </div>
-            <div class="ads">
-              <img src="img/ad1.png"/>
-            </div>
-          </div>
+      <div class="f-search-wrap" @click.stop>
+        <div class="f-search">
+          <input v-model="key" type="text" autocomplete="off" placeholder="搜索 手机 / 电脑 / 家电 / 服饰"
+                 @keyup="handleKey($event)" @input="onInput" @focus="showOption = options.length > 0">
+          <button type="button" @click="search">搜索</button>
+        </div>
+        <div class="f-ac" v-show="showOption && options.length > 0">
+          <div class="f-ac-item" v-for="(o, i) in options" :key="i"
+               :class="{ 'is-hover': index === i }"
+               @mouseover="index = i" @click="selectOption(o)">{{ o }}</div>
+        </div>
+        <div class="f-hotwords">
+          <a v-for="(w, i) in hotwords" :key="i" :href="'/search.html?key=' + encodeURIComponent(w)">{{ w }}</a>
         </div>
       </div>
+
+      <nav class="f-header-nav">
+        <a class="is-active" href="/">首页</a>
+        <a href="/search.html">全部商品</a>
+        <a href="http://localhost:18082" target="_blank">运营后台</a>
+      </nav>
+
+      <a class="f-cart-link" href="/cart.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+        我的购物车
+        <i class="f-cart-num" v-if="carts.length > 0">{{ carts.length }}</i>
+      </a>
     </div>
-  </div>
-  <!--推荐-->
-  <div class="show">
-    <div class="py-container">
-      <ul class="yui3-g Recommend">
-        <li class="yui3-u-1-6  clock">
-          <div class="time">
-            <img src="img/clock.png"/>
-            <h3>今日推荐</h3>
+  </header>
+
+  <main class="f-wrap" @click="showOption = false">
+    <!-- 首屏 -->
+    <section class="h-hero">
+      <aside class="h-cats">
+        <a class="h-cat" v-for="(c, i) in cats" :key="i"
+           :href="'/search.html?key=' + encodeURIComponent(c.key)">
+          <span>{{ c.name }}</span>
+          <em>{{ c.sub }}</em>
+        </a>
+      </aside>
+
+      <div class="h-banner" @mouseenter="stopAuto" @mouseleave="startAuto">
+        <div class="h-slide" v-for="(s, i) in slides" :key="i"
+             :class="{ 'is-on': cur === i }">
+          <div class="h-slide-bg" :style="{ backgroundImage: 'url(' + s.img + ')' }"></div>
+          <div class="h-slide-overlay"></div>
+          <div class="h-slide-txt">
+            <span class="h-slide-tag">{{ s.tag }}</span>
+            <h2 v-html="s.title"></h2>
+            <p>{{ s.desc }}</p>
+            <a class="h-slide-btn" :href="s.link">{{ s.btn }} →</a>
           </div>
-        </li>
-        <li class="yui3-u-5-24">
-          <a href="search.html" target="_blank"><img src="img/today01.png"/></a>
-        </li>
-        <li class="yui3-u-5-24">
-          <img src="img/today02.png"/>
-        </li>
-        <li class="yui3-u-5-24">
-          <img src="img/today03.png"/>
-        </li>
-        <li class="yui3-u-5-24">
-          <img src="img/today04.png"/>
-        </li>
-      </ul>
-    </div>
-  </div>
-  <!--喜欢-->
-  <div class="like">
-    <div class="py-container">
-      <div class="title">
-        <h3 class="fl">猜你喜欢</h3>
-        <b class="border"></b>
-        <a href="javascript:;" class="fr tip changeBnt" id="xxlChg"><i></i>换一换</a>
+        </div>
+
+        <!-- 左右快速翻页箭头 -->
+        <button class="h-arrow h-arrow-prev" @click.stop="prevSlide" aria-label="上一页">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <button class="h-arrow h-arrow-next" @click.stop="nextSlide" aria-label="下一页">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+
+        <!-- 底部进度条指示点 -->
+        <div class="h-dots">
+          <i v-for="(s, i) in slides" :key="i" :class="{ on: cur === i }"
+             @click.stop="setSlide(i)"
+             @mouseenter="setSlide(i)"
+             :title="'切换至第 ' + (i + 1) + ' 张'">
+            <span class="h-dot-progress" v-if="cur === i"></span>
+          </i>
+        </div>
+
+
       </div>
-      <div class="bd">
-        <ul class="clearfix yui3-g Favourate picLB" id="picLBxxl">
-          <li class="yui3-u-1-6">
-            <dl class="picDl huozhe">
-              <dd>
-                <a href="" class="pic"><img src="img/like_02.png" alt=""/></a>
-                <div class="like-text">
-                  <p>阳光美包新款单肩包女包时尚子母包四件套女</p>
-                  <h3>¥116.00</h3>
-                </div>
-              </dd>
-              <dd>
-                <a href="" class="pic"><img src="img/like_01.png" alt=""/></a>
-                <div class="like-text">
-                  <p>爱仕达 30CM炒锅不粘锅NWG8330E电磁炉炒</p>
-                  <h3>¥116.00</h3>
-                </div>
-              </dd>
-            </dl>
-          </li>
-          <li class="yui3-u-1-6">
-            <dl class="picDl jilu">
-              <dd>
-                <a href="" class="pic"><img src="img/like_03.png" alt=""/></a>
-                <div class="like-text">
-                  <p>爱仕达 30CM炒锅不粘锅NWG8330E电磁炉炒</p>
-                  <h3>¥116.00</h3>
-                </div>
-              </dd>
-              <dd>
-                <a href="" class="pic"><img src="img/like_02.png" alt=""/></a>
-                <div class="like-text">
-                  <p>阳光美包新款单肩包女包时尚子母包四件套女</p>
-                  <h3>¥116.00</h3>
-                </div>
-              </dd>
-            </dl>
-          </li>
-          <li class="yui3-u-1-6">
-            <dl class="picDl tuhua">
-              <dd>
-                <a href="" class="pic"><img src="img/like_01.png" alt=""/></a>
-                <div class="like-text">
-                  <p>捷波朗 </p>
-                  <p>（jabra）BOOSI劲步</p>
-                  <h3>¥236.00</h3>
-                </div>
-              </dd>
-              <dd>
-                <a href="" class="pic"><img nsrc="assets/img/like_02.png" alt=""/></a>
-                <div class="like-text">
-                  <p>三星（G5500）</p>
-                  <p>移动联通双网通</p>
-                  <h3>¥566.00</h3>
-                </div>
-              </dd>
-            </dl>
-          </li>
-          <li class="yui3-u-1-6">
-            <dl class="picDl huozhe">
-              <dd>
-                <a href="" class="pic"><img src="img/like_02.png" alt=""/></a>
-                <div class="like-text">
-                  <p>阳光美包新款单肩包女包时尚子母包四件套女</p>
-                  <h3>¥116.00</h3>
-                </div>
-              </dd>
-              <dd>
-                <a href="" class="pic"><img src="img/like_01.png" alt=""/></a>
-                <div class="like-text">
-                  <p>爱仕达 30CM炒锅不粘锅NWG8330E电磁炉炒</p>
-                  <h3>¥116.00</h3>
-                </div>
-              </dd>
-            </dl>
-          </li>
-          <li class="yui3-u-1-6">
-            <dl class="picDl jilu">
-              <dd>
-                <a href="http://sc.chinaz.com/" class="pic"><img src="img/like_03.png" alt=""/></a>
-                <div class="like-text">
-                  <p>捷波朗 </p>
-                  <p>（jabra）BOOSI劲步</p>
-                  <h3>¥236.00</h3>
-                </div>
-              </dd>
-              <dd>
-                <a href="http://sc.chinaz.com/" class="pic"><img src="img/like_02.png" alt=""/></a>
-                <div class="like-text">
-                  <p>欧普</p>
-                  <p>JYLZ08面板灯平板灯铝</p>
-                  <h3>¥456.00</h3>
-                </div>
-              </dd>
-            </dl>
-          </li>
-          <li class="yui3-u-1-6">
-            <dl class="picDl tuhua">
-              <dd>
-                <a href="http://sc.chinaz.com/" class="pic"><img src="img/like_01.png" alt=""/></a>
-                <div class="like-text">
-                  <p>三星（G5500）</p>
-                  <p>移动联通双网通</p>
-                  <h3>¥566.00</h3>
-                </div>
-              </dd>
-              <dd>
-                <a href="http://sc.chinaz.com/" class="pic"><img nsrc="assets/img/like_02.png" alt=""/></a>
-                <div class="like-text">
-                  <p>韩国所望紧致湿润精华露400ml</p>
-                  <h3>¥896.00</h3>
-                </div>
-              </dd>
-            </dl>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </div>
-  <!--楼层-->
-  <div id="floor-1" class="floor">
-    <div class="py-container">
-      <div class="title floors">
-        <h3 class="fl">家用电器</h3>
-        <div class="fr">
-          <ul class="sui-nav nav-tabs">
-            <li class="active">
-              <a href="#tab1" data-toggle="tab">热门</a>
-            </li>
-            <li>
-              <a href="#tab2" data-toggle="tab">大家电</a>
-            </li>
-            <li>
-              <a href="#tab3" data-toggle="tab">生活电器</a>
-            </li>
-            <li>
-              <a href="#tab4" data-toggle="tab">厨房电器</a>
-            </li>
-            <li>
-              <a href="#tab5" data-toggle="tab">应季电器</a>
-            </li>
-            <li>
-              <a href="#tab6" data-toggle="tab">空气/净水</a>
-            </li>
-            <li>
-              <a href="#tab7" data-toggle="tab">高端电器</a>
-            </li>
+
+      <aside class="h-side">
+        <div class="h-user">
+          <div class="h-avatar" v-text="user ? user.username.charAt(0).toUpperCase() : '坊'"></div>
+          <h4 v-if="user">您好，{{ user.username }}</h4>
+          <h4 v-else>您好，欢迎来到坊市</h4>
+          <p v-if="user">今日精选已为您备好</p>
+          <p v-else>登录后可同步购物车与订单</p>
+          <div class="h-user-btns" v-if="!user">
+            <a class="solid" href="/login.html">登录</a>
+            <a class="plain" href="/login.html">注册</a>
+          </div>
+          <div class="h-user-btns" v-else>
+            <a class="solid" href="/cart.html">购物车</a>
+            <a class="plain" href="#" @click.prevent="util.logout()">退出</a>
+          </div>
+        </div>
+
+        <div class="h-quick">
+          <a v-for="(q, i) in quicks" :key="i" :href="q.link">
+            <span class="h-quick-ico" v-html="q.icon"></span>
+            <span>{{ q.name }}</span>
+          </a>
+        </div>
+
+        <div class="h-notice">
+          <h5>坊市快报<a href="/search.html">更多</a></h5>
+          <ul>
+            <li v-for="(n, i) in notices" :key="i"><span v-text="'0' + (i + 1)"></span>{{ n }}</li>
           </ul>
         </div>
+      </aside>
+    </section>
+
+    <!-- 服务保障 -->
+    <section class="h-promise">
+      <div class="h-promise-item" v-for="(p, i) in promises" :key="i">
+        <div class="h-promise-ico" v-html="p.icon"></div>
+        <div>
+          <h4>{{ p.title }}</h4>
+          <p>{{ p.desc }}</p>
+        </div>
       </div>
-      <div class="clearfix  tab-content floor-content">
-        <div id="tab1" class="tab-pane active">
-          <div class="yui3-g Floor-1">
-            <div class="yui3-u Left blockgary">
-              <ul class="jd-list">
-                <li>节能补贴</li>
-                <li>4K电视</li>
-                <li>空气净化器</li>
-                <li>IH电饭煲</li>
-                <li>滚筒洗衣机</li>
-                <li>电热水器</li>
-              </ul>
-              <img src="img/floor-1-1.png"/>
+    </section>
+
+    <!-- 分类快捷入口 -->
+    <section class="h-catrow">
+      <a class="h-tile" v-for="(t, i) in tiles" :key="i"
+         :href="'/search.html?key=' + encodeURIComponent(t.key)">
+        <b>{{ t.name }}</b>
+        <span>{{ t.sub }}</span>
+      </a>
+    </section>
+
+    <!-- 今日推荐 -->
+    <section class="h-sec">
+      <div class="h-sec-head">
+        <h2>今日推荐</h2>
+        <span>每日为你挑选</span>
+        <a href="/search.html">查看更多 ›</a>
+      </div>
+      <div class="f-grid h-grid4">
+        <article class="f-card h-card-lg" v-for="item in recommend" :key="item.id">
+          <div class="f-card-media" @click="toDetail(item.id)">
+            <img :src="item.image" alt="">
+            <span class="f-badge">精选</span>
+          </div>
+          <div class="f-card-body">
+            <div class="f-card-price">
+              <span class="f-cur">¥</span>
+              <span class="f-num" v-text="util.formatPrice(item.price)"></span>
             </div>
-            <div class="yui3-u row-330 floorBanner">
-              <div id="floorCarousel" data-ride="carousel" data-interval="4000" class="sui-carousel slide">
-                <ol class="carousel-indicators">
-                  <li data-target="#floorCarousel" data-slide-to="0" class="active"></li>
-                  <li data-target="#floorCarousel" data-slide-to="1"></li>
-                  <li data-target="#floorCarousel" data-slide-to="2"></li>
-                </ol>
-                <div class="carousel-inner">
-                  <div class="active item">
-                    <img src="img/floor-1-b01.png">
-                  </div>
-                  <div class="item">
-                    <img src="img/floor-1-b02.png">
-                  </div>
-                  <div class="item">
-                    <img src="img/floor-1-b03.png">
-                  </div>
-                </div>
-                <a href="#floorCarousel" data-slide="prev" class="carousel-control left">‹</a>
-                <a href="#floorCarousel" data-slide="next" class="carousel-control right">›</a>
-              </div>
-            </div>
-            <div class="yui3-u row-220 split">
-              <span class="floor-x-line"></span>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-2.png"/>
-              </div>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-3.png"/>
-              </div>
-            </div>
-            <div class="yui3-u row-218 split">
-              <img src="img/floor-1-4.png"/>
-            </div>
-            <div class="yui3-u row-220 split">
-              <span class="floor-x-line"></span>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-5.png"/>
-              </div>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-6.png"/>
-              </div>
+            <h3 class="f-card-title" v-text="plain(item.name)" @click="toDetail(item.id)"></h3>
+            <div class="f-card-actions">
+              <button class="f-btn f-btn-ghost" @click="add2Cart(item)">加入购物车</button>
+              <button class="f-btn f-btn-primary" @click="toDetail(item.id)">立即购买</button>
             </div>
           </div>
-        </div>
-        <div id="tab2" class="tab-pane">
-          <p>第二个</p>
-        </div>
-        <div id="tab3" class="tab-pane">
-          <p>第三个</p>
-        </div>
-        <div id="tab4" class="tab-pane">
-          <p>第4个</p>
-        </div>
-        <div id="tab5" class="tab-pane">
-          <p>第5个</p>
-        </div>
-        <div id="tab6" class="tab-pane">
-          <p>第6个</p>
-        </div>
-        <div id="tab7" class="tab-pane">
-          <p>第7个</p>
-        </div>
+        </article>
       </div>
-    </div>
-  </div>
-  <div id="floor-2" class="floor">
-    <div class="py-container">
-      <div class="title floors">
-        <h3 class="fl">手机通讯</h3>
-        <div class="fr">
-          <ul class="sui-nav nav-tabs">
-            <li class="active">
-              <a href="#tab8" data-toggle="tab">热门</a>
-            </li>
-            <li>
-              <a href="#tab9" data-toggle="tab">品质优选</a>
-            </li>
-            <li>
-              <a href="#tab10" data-toggle="tab">新机尝鲜</a>
-            </li>
-            <li>
-              <a href="#tab11" data-toggle="tab">高性价比</a>
-            </li>
-            <li>
-              <a href="#tab12" data-toggle="tab">合约机</a>
-            </li>
-            <li>
-              <a href="#tab13" data-toggle="tab">手机卡</a>
-            </li>
-            <li>
-              <a href="#tab14" data-toggle="tab">手机配件</a>
-            </li>
+    </section>
+
+    <!-- 为你推荐 -->
+    <section class="h-sec">
+      <div class="h-sec-head">
+        <h2>为你推荐</h2>
+        <span>根据浏览与热度实时更新</span>
+        <a href="/search.html">全部商品 ›</a>
+      </div>
+      <div class="f-grid">
+        <article class="f-card" v-for="item in guess" :key="item.id">
+          <div class="f-card-media" @click="toDetail(item.id)">
+            <img :src="item.image" alt="">
+          </div>
+          <div class="f-card-body">
+            <div class="f-card-price">
+              <span class="f-cur">¥</span>
+              <span class="f-num" v-text="util.formatPrice(item.price)"></span>
+            </div>
+            <h3 class="f-card-title" v-text="plain(item.name)" @click="toDetail(item.id)"></h3>
+            <div class="f-card-meta">
+              <span>已售 <i>{{ short(item.sold) }}</i></span>
+              <span><i>{{ short(item.commentCount) }}</i> 评价</span>
+            </div>
+            <div class="f-card-actions">
+              <button class="f-btn f-btn-ghost" @click="add2Cart(item)">加入购物车</button>
+              <button class="f-btn f-btn-primary" @click="toDetail(item.id)">立即购买</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="f-empty" v-if="guess.length === 0">正在为你挑选商品…</div>
+    </section>
+  </main>
+
+  <footer class="f-footer-rich">
+    <div class="f-wrap">
+      <div class="h-foot-cols">
+        <div>
+          <h4>购物指南</h4>
+          <ul>
+            <li>购物流程</li>
+            <li>会员介绍</li>
+            <li>常见问题</li>
+            <li>联系客服</li>
           </ul>
         </div>
-      </div>
-      <div class="clearfix  tab-content floor-content">
-        <div id="tab8" class="tab-pane active">
-          <div class="yui3-g Floor-1">
-            <div class="yui3-u Left blockgary">
-              <ul class="jd-list">
-                <li>节能补贴</li>
-                <li>4K电视</li>
-                <li>空气净化器</li>
-                <li>IH电饭煲</li>
-                <li>滚筒洗衣机</li>
-                <li>电热水器</li>
-              </ul>
-              <img src="img/floor-1-1.png"/>
-            </div>
-            <div class="yui3-u row-330 floorBanner">
-              <div id="floorCarousell" data-ride="carousel" data-interval="4000" class="sui-carousel slide">
-                <ol class="carousel-indicators">
-                  <li data-target="#floorCarousell" data-slide-to="0" class="active"></li>
-                  <li data-target="#floorCarousell" data-slide-to="1"></li>
-                  <li data-target="#floorCarousell" data-slide-to="2"></li>
-                </ol>
-                <div class="carousel-inner">
-                  <div class="active item">
-                    <img src="img/floor-1-b01.png">
-                  </div>
-                  <div class="item">
-                    <img src="img/floor-1-b02.png">
-                  </div>
-                  <div class="item">
-                    <img src="img/floor-1-b03.png">
-                  </div>
-                </div>
-                <a href="#floorCarousell" data-slide="prev" class="carousel-control left">‹</a>
-                <a href="#floorCarousell" data-slide="next" class="carousel-control right">›</a>
-              </div>
-            </div>
-            <div class="yui3-u row-220 split">
-              <span class="floor-x-line"></span>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-2.png"/>
-              </div>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-3.png"/>
-              </div>
-            </div>
-            <div class="yui3-u row-218 split">
-              <img src="img/floor-1-4.png"/>
-            </div>
-            <div class="yui3-u row-220 split">
-              <span class="floor-x-line"></span>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-5.png"/>
-              </div>
-              <div class="floor-conver-pit">
-                <img src="img/floor-1-6.png"/>
-              </div>
-            </div>
-          </div>
+        <div>
+          <h4>配送方式</h4>
+          <ul>
+            <li>上门自提</li>
+            <li>限时达</li>
+            <li>配送范围</li>
+            <li>运费标准</li>
+          </ul>
         </div>
-        <div id="tab15" class="tab-pane">
-          <p>第二个</p>
+        <div>
+          <h4>支付方式</h4>
+          <ul>
+            <li>在线支付</li>
+            <li>余额支付</li>
+            <li>扫码支付</li>
+            <li>发票说明</li>
+          </ul>
         </div>
-        <div id="tab9" class="tab-pane">
-          <p>第三个</p>
+        <div>
+          <h4>售后服务</h4>
+          <ul>
+            <li>售后政策</li>
+            <li>价格保护</li>
+            <li>退款说明</li>
+            <li>取消订单</li>
+          </ul>
         </div>
-        <div id="tab10" class="tab-pane">
-          <p>第4个</p>
+        <div>
+          <h4>关于坊市</h4>
+          <ul>
+            <li>关于我们</li>
+            <li>联系我们</li>
+            <li>商家入驻</li>
+            <li>友情链接</li>
+          </ul>
         </div>
-        <div id="tab11" class="tab-pane">
-          <p>第5个</p>
-        </div>
-        <div id="tab12" class="tab-pane">
-          <p>第6个</p>
-        </div>
-        <div id="tab13" class="tab-pane">
-          <p>第7个</p>
-        </div>
-        <div id="tab14" class="tab-pane">
-          <p>第8个</p>
+        <div class="h-foot-qr">
+          <img src="./img/wx_cz.jpg" alt="">
+          <p>扫码关注坊市</p>
         </div>
       </div>
+      <div class="h-foot-bar">
+        <div>
+          <span>坊市 Foro</span>
+          <span>唐长安西市 · 线上分号</span>
+          <span>课程演示项目</span>
+        </div>
+        <div>© 2024 坊市 Foro · 仅供学习交流</div>
+      </div>
     </div>
-  </div>
-  <!--商标-->
-  <div class="brand">
-    <div class="py-container">
-      <ul class="Brand-list blockgary">
-        <li class="Brand-item">
-          <img src="img/brand_21.png"/>
-        </li>
-        <li class="Brand-item"><img src="img/brand_03.png"/></li>
-        <li class="Brand-item"><img src="img/brand_05.png"/></li>
-        <li class="Brand-item"><img src="img/brand_07.png"/></li>
-        <li class="Brand-item"><img src="img/brand_09.png"/></li>
-        <li class="Brand-item"><img src="img/brand_11.png"/></li>
-        <li class="Brand-item"><img src="img/brand_13.png"/></li>
-        <li class="Brand-item"><img src="img/brand_15.png"/></li>
-        <li class="Brand-item"><img src="img/brand_17.png"/></li>
-        <li class="Brand-item"><img src="img/brand_19.png"/></li>
-      </ul>
-    </div>
-  </div>
-
-
-  <foot></foot>
-  <!--页面底部END-->
-
-  <!-- 楼层位置 -->
-  <div id="floor-index" class="floor-index">
-    <ul>
-      <li>
-        <a class="num" href="javascript:;" style="display: none;">1F</a>
-        <a class="word" href="javascript;;" style="display: block;">家用电器</a>
-      </li>
-      <li>
-        <a class="num" href="javascript:;" style="display: none;">2F</a>
-        <a class="word" href="javascript;;" style="display: block;">手机通讯</a>
-      </li>
-      <li>
-        <a class="num" href="javascript:;" style="display: none;">3F</a>
-        <a class="word" href="javascript;;" style="display: block;">电脑办公</a>
-      </li>
-      <li>
-        <a class="num" href="javascript:;" style="display: none;">4F</a>
-        <a class="word" href="javascript;;" style="display: block;">家居家具</a>
-      </li>
-      <li>
-        <a class="num" href="javascript:;" style="display: none;">5F</a>
-        <a class="word" href="javascript;;" style="display: block;">运动户外</a>
-      </li>
-    </ul>
-  </div>
-
-
+  </footer>
 </div>
 
-<!--页面顶部，由js动态加载-->
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="./js/common.js"></script>
 <script src="./js/top.js"></script>
-<script src="./js/copyright.js"></script>
-<script src="./js/foot.js"></script>
-<script type="text/javascript">
+
+<script>
   var indexVm = new Vue({
     el: "#indexApp",
     data() {
       return {
         util,
-        key: this.getUrlParam("key"), // 用户输入的关键字
+        key: this.getUrlParam("key") || "", // 用户输入的关键字
         query: location.search,
-        showOption: false,// 是否要展示提示框
-        options: [], // 搜索框的自动补全提示内容
-        index: -1,// 目前选中的提示框内容的角标
-        carts: [], // 购物车数据
+        showOption: false,   // 是否展示搜索联想
+        options: [],         // 联想词
+        index: -1,           // 当前选中的联想词角标
+        carts: [],           // 购物车数据
+        user: null,
+        cur: 0,              // 轮播下标
+        timer: null,
+        inputTimer: null,
+        hotwords: ["手机", "笔记本电脑", "家用电器", "卫衣", "吹风机", "咖啡"],
+        slides: [
+          {
+            tag: "坊市首发 · 西市好物",
+            title: '八万件精选好物，<b>次日可达</b>',
+            desc: "全场满 99 减 30，融唐风古意与数智电商，支持 7 天无理由退换。",
+            btn: "立即逛逛",
+            link: "/search.html",
+            img: "./img/banner_launch.jpg"
+          },
+          {
+            tag: "会员臻享 · 特权礼遇",
+            title: '会员尊享日 · 全场<b>九折</b>',
+            desc: "登录即享专属会员折上折礼遇，正品现货直发，购物积分倍享。",
+            btn: "尊享特权",
+            link: "/search.html",
+            img: "./img/banner_member.jpg"
+          },
+          {
+            tag: "旗舰新品 · 潮玩数码",
+            title: '数码旗舰汇聚，<b>首发直降</b>',
+            desc: "旗舰手机、轻薄笔记本、无线降噪设备同步上新，好物即刻入手。",
+            btn: "去抢购",
+            link: "/search.html?key=%E6%89%8B%E6%9C%BA",
+            img: "./img/banner_tech.jpg"
+          }
+        ],
+        cats: [
+          { name: "手机数码", sub: "手机 耳机", key: "手机" },
+          { name: "电脑办公", sub: "笔记本 显示器", key: "电脑" },
+          { name: "家用电器", sub: "电视 冰箱", key: "家电" },
+          { name: "男装女装", sub: "外套 连衣裙", key: "服装" },
+          { name: "鞋靴箱包", sub: "运动鞋 拉杆箱", key: "鞋" },
+          { name: "美妆个护", sub: "护肤 彩妆", key: "美妆" },
+          { name: "母婴玩具", sub: "纸尿裤 玩具", key: "母婴" },
+          { name: "食品生鲜", sub: "零食 咖啡", key: "食品" },
+          { name: "家居家装", sub: "家具 厨具", key: "家居" },
+          { name: "运动户外", sub: "健身 骑行", key: "运动" }
+        ],
+        quicks: [
+          {
+            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>',
+            name: "我的购物车",
+            link: "/cart.html"
+          },
+          {
+            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>',
+            name: "限时优惠",
+            link: "/search.html"
+          },
+          {
+            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>',
+            name: "手机数码",
+            link: "/search.html?key=%E6%89%8B%E6%9C%BA"
+          },
+          {
+            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>',
+            name: "家用电器",
+            link: "/search.html?key=%E5%AE%B6%E7%94%B5"
+          }
+        ],
+        notices: [
+          "满 99 减 30，长安西市包邮进行中",
+          "数码新品首发，下单立减专属礼遇",
+          "会员尊享日开启，全场九折特惠"
+        ],
+        promises: [
+          {
+            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>',
+            title: "正品保障",
+            desc: "假一赔十 · 官方正品"
+          },
+          {
+            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
+            title: "极速配送",
+            desc: "西市现货 · 次日必达"
+          },
+          {
+            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+            title: "天天低价",
+            desc: "全场直降 · 满99减30"
+          },
+          {
+            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>',
+            title: "无忧退换",
+            desc: "7 天无理由 · 极速退款"
+          },
+          {
+            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>',
+            title: "专属客服",
+            desc: "贴心解答 · 9:00 - 22:00"
+          }
+        ],
+        tiles: [
+          { name: "手机数码", sub: "新品首发", key: "手机" },
+          { name: "电脑办公", sub: "办公首选", key: "电脑" },
+          { name: "家用电器", sub: "大家电", key: "家电" },
+          { name: "服饰鞋包", sub: "当季新款", key: "服装" },
+          { name: "美妆个护", sub: "大牌正品", key: "美妆" },
+          { name: "母婴玩具", sub: "安心之选", key: "母婴" },
+          { name: "食品生鲜", sub: "产地直发", key: "食品" },
+          { name: "家居家装", sub: "焕新生活", key: "家居" }
+        ],
+        recommend: [],
+        guess: []
       }
     },
     watch: {
       index(val) {
-        if (val !== -1) {
+        if (val !== -1 && this.options[val]) {
           this.key = this.options[val];
         }
       }
     },
     created() {
       util.store.set("return-url", location.href);
-      if(this.util.isLogin()){
+      this.user = util.store.get("user-info");
+      if (this.util.isLogin()) {
         axios.get("/carts")
-          .then(resp => this.carts = resp)
+          .then(resp => this.carts = resp || [])
           .catch(err => {
             console.log(err);
-            this.carts = []
-          })
+            this.carts = [];
+          });
       }
+      this.loadItems();
+    },
+    mounted() {
+      this.startAuto();
+      document.addEventListener("visibilitychange", this.handleVisibility);
+      window.addEventListener("focus", this.handleFocus);
+    },
+    beforeDestroy() {
+      this.stopAuto();
+      document.removeEventListener("visibilitychange", this.handleVisibility);
+      window.removeEventListener("focus", this.handleFocus);
     },
     methods: {
+      /* ---------- 轮播 ---------- */
+      startAuto() {
+        this.stopAuto();
+        this.timer = setInterval(() => {
+          this.nextSlide();
+        }, 3800);
+      },
+      stopAuto() {
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      },
+      prevSlide() {
+        this.cur = (this.cur - 1 + this.slides.length) % this.slides.length;
+        this.resetTimer();
+      },
+      nextSlide() {
+        this.cur = (this.cur + 1) % this.slides.length;
+        this.resetTimer();
+      },
+      setSlide(i) {
+        this.cur = i;
+        this.resetTimer();
+      },
+      resetTimer() {
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = setInterval(() => {
+            this.nextSlide();
+          }, 3800);
+        }
+      },
+      handleVisibility() {
+        if (document.hidden) {
+          this.stopAuto();
+        } else {
+          this.startAuto();
+        }
+      },
+      handleFocus() {
+        this.startAuto();
+      },
+      /* ---------- 搜索 ---------- */
       handleKey(e) {
         if (e.keyCode === 13) {
-          // 回车键，搜索
-          this.search();
-        }
-        /*if (e.keyCode === 8 || (48 <= e.keyCode && e.keyCode <= 57) || (65 <= e.keyCode && e.keyCode <= 90)) {
-          // 字母、数字、backspace键，需要去查询数据
-          this.getSuggestion();
-        } else if (e.keyCode === 13) {
-          // 回车键，搜索
           this.search();
         } else if (e.keyCode === 27) {
-          // esc键，取消提示框展示内容
           this.showOption = false;
         } else if (e.keyCode === 38) {
-          // up键，选中提示框中的上一个选项
-          this.index > 0 ? this.index-- : this.index = this.options.length - 1
+          this.index > 0 ? this.index-- : this.index = this.options.length - 1;
         } else if (e.keyCode === 40) {
-          // down键，选中提示框中的下一个选项
-          this.index < this.options.length - 1 ? this.index++ : this.index = 0
-        }*/
+          this.index < this.options.length - 1 ? this.index++ : this.index = 0;
+        }
+      },
+      onInput() {
+        this.index = -1;
+        clearTimeout(this.inputTimer);
+        this.inputTimer = setTimeout(() => this.getSuggestion(), 220);
       },
       getSuggestion() {
-        axios.get("/search/suggestion?key=" + this.key)
+        const k = (this.key || "").trim();
+        if (!k) {
+          this.options = [];
+          this.showOption = false;
+          return;
+        }
+        axios.get("/search/suggestion?key=" + encodeURIComponent(k))
           .then(resp => {
-            // 保存数据
-            this.options = resp.data;
-            // 显示提示框
-            this.showOption = resp.data && resp.data.length > 0;
+            this.options = resp && resp.length ? resp : [];
+            this.showOption = this.options.length > 0;
           })
           .catch(e => {
             console.log(e);
-            this.options = []
-          })
+            this.options = [];
+            this.showOption = false;
+          });
       },
       search() {
-        if (this.key !== "null") {
-          window.location = '/search.html';
-          return;
-        }
-        window.location = '/search.html?key=' + this.key;
+        const k = (this.key || "").trim();
+        window.location = k ? "/search.html?key=" + encodeURIComponent(k) : "/search.html";
       },
-      getUrlParam: function (name) {
+      selectOption(o) {
+        this.showOption = false;
+        this.options = [];
+        window.location = "/search.html?key=" + encodeURIComponent(o);
+      },
+      getUrlParam(name) {
         var reg = new RegExp("(^|&)" + name + "=([^&]*)(&|$)", "i");
         var r = window.location.search.substr(1).match(reg);
         if (r != null) {
@@ -1238,18 +598,71 @@
         }
         return null;
       },
-      selectOption(o) {
-        // 关闭提示框
-        this.showOption = false;
-        // 清空提示框内容
-        this.options = [];
-        // 跳转页面
-        window.location = '/search.html?key=' + o;
+      /* ---------- 商品 ---------- */
+      loadItems() {
+        axios.get("/search/list", { params: { pageNo: 1, pageSize: 14, sortBy: "sold", isAsc: false } })
+          .then(resp => {
+            const list = (resp && resp.list) || [];
+            if (list.length === 0) {
+              this.useFallback();
+              return;
+            }
+            this.recommend = list.slice(0, 4);
+            this.guess = list.slice(4);
+          })
+          .catch(err => {
+            console.log(err);
+            this.useFallback();
+          });
+      },
+      useFallback() {
+        const fb = [
+          { id: 1, name: "皮质手提包 通勤大容量 带零钱包", price: 39900, image: "./img/like_01.png", sold: 22100, commentCount: 4300 },
+          { id: 2, name: "不粘炒锅 带玻璃盖 燃气电磁通用", price: 16900, image: "./img/like_02.png", sold: 17400, commentCount: 2900 },
+          { id: 3, name: "大功率负离子吹风机 速干护发", price: 25900, image: "./img/like3.png", sold: 9600, commentCount: 1700 },
+          { id: 4, name: "智能手机 全网通 6G+128G", price: 129900, image: "./img/like_05.png", sold: 31500, commentCount: 7600 },
+          { id: 5, name: "男士电动剃须刀 三刀头 全身水洗", price: 29900, image: "./img/like1.png", sold: 41200, commentCount: 9300 },
+          { id: 6, name: "便携剃须刀 出差旅行装", price: 12900, image: "./img/like2.png", sold: 7300, commentCount: 1200 },
+          { id: 7, name: "专业电动理发器 家用套装", price: 15900, image: "./img/like4.png", sold: 6800, commentCount: 1100 },
+          { id: 8, name: "全自动折叠伞 防晒防雨两用", price: 5900, image: "./img/like_03.png", sold: 52100, commentCount: 11200 },
+          { id: 9, name: "氨基酸洗手液 温和清洁 500ml", price: 2900, image: "./img/like_06.png", sold: 86400, commentCount: 15300 }
+        ];
+        this.recommend = fb.slice(0, 4);
+        this.guess = fb.slice(4);
+      },
+      plain(name) {
+        return (name || "").replace(/<[^>]+>/g, "");
+      },
+      short(n) {
+        if (!n) return 0;
+        return n < 10000 ? n : Math.floor(n / 10000) + "万+";
+      },
+      toDetail(id) {
+        location.href = "/order-confirm.html?id=" + id;
+      },
+      add2Cart(item) {
+        if (!util.isLogin()) {
+          location.href = "/login.html";
+          return;
+        }
+        const param = {
+          itemId: item.id,
+          name: item.name,
+          price: item.newPrice || item.price,
+          image: item.image,
+          spec: item.spec || "{}",
+          num: 1
+        };
+        axios.post("/carts", param)
+          .then(() => location.href = "/cart.html")
+          .catch(err => {
+            console.log(err);
+            alert((err.response && err.response.data && err.response.data.msg) || "添加购物车失败");
+          });
       }
     }
   });
 </script>
 </body>
-
 
 </html>

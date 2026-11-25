@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启动、POM 与 YAML · 坊市 Foro 项目教程</title>
+<style>
+:root{color-scheme:light;--ink:#142c32;--muted:#4c666b;--bg:#f7f8f4;--paper:#fff;--line:#dce6e1;--primary:#075d52;--pale:#e8f3ed;--gold:#9a681d;--shadow:0 12px 36px #193f3710}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.72 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+a{color:var(--primary);text-underline-offset:.23em}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #227d9a;outline-offset:3px}
+.wrap{width:min(1330px,calc(100% - 64px));margin:auto}
+header{background:#103935;color:white;padding:18px 0 0}
+.brand{font-weight:750;letter-spacing:.1em;color:#c2e2d2;font-size:.91rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.lessons{display:flex;flex-wrap:wrap;gap:6px}
+.lessons a{padding:6px 12px;border-radius:9px;color:#deeee7;font-size:.88rem;text-decoration:none}
+.lessons a[aria-current],.lessons a:hover{background:#285952;color:white}
+.hero{padding:39px 0 42px;max-width:930px}
+.hero h1{margin:0;font-size:clamp(2rem,5vw,3.3rem);line-height:1.22;letter-spacing:-.035em}
+.hero p{margin:14px 0 0;color:#d4e9e1;max-width:820px;font-size:1.08rem}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;align-items:start;padding:25px 0 45px}
+aside{position:sticky;top:18px;border:1px solid var(--line);background:#fbfcfa;border-radius:14px;padding:15px;max-height:calc(100vh - 36px);overflow:auto}
+aside strong{display:block;font-size:.88rem;margin-bottom:8px}
+aside a{display:block;padding:5px 7px;border-radius:6px;text-decoration:none;line-height:1.5;font-size:.87rem}
+aside a:hover{background:var(--pale)}
+main{min-width:0;background:var(--paper);border-radius:18px;border:1px solid var(--line);padding:clamp(20px,4vw,54px);box-shadow:var(--shadow)}
+main>*:first-child{margin-top:0}
+h2{font-size:clamp(1.35rem,3vw,1.8rem);line-height:1.35;padding-bottom:10px;border-bottom:1px solid var(--line);margin:1.95em 0 .65em;scroll-margin:18px;letter-spacing:-.02em}
+h3{font-size:1.12rem;line-height:1.45;margin:1.65em 0 .55em;color:#154b45;scroll-margin:18px}
+p{margin:.65em 0 1em}
+li{margin:.25em 0}
+ul,ol{padding-left:1.6em}
+code{font-family:Consolas,"Cascadia Mono",monospace;background:#eaf1ee;color:#153f39;padding:.1em .27em;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}
+pre{background:#142f30;color:#edf6f2;padding:14px 17px;border-radius:10px;line-height:1.55;overflow:auto}
+pre code{background:none;color:inherit;padding:0;overflow-wrap:normal}
+.table-scroll{overflow:auto;margin:18px 0;border:1px solid var(--line);border-radius:11px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{padding:10px 13px;text-align:left;vertical-align:top}
+th{background:var(--pale);color:#164a42}
+td{border-top:1px solid var(--line)}
+tr:nth-child(even) td{background:#fbfcfa}
+td:first-child{min-width:135px}
+td code{white-space:normal}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#f1f7f2;border:1px solid #d5e7da;border-radius:12px;padding:14px;margin:14px 0 21px}
+.flow span{background:#fff;border:1px solid #d8e7dd;border-radius:8px;padding:5px 9px;color:#1c554b;font-size:.9rem;font-weight:650}
+.flow b{color:#527e75}
+.callout{border-left:4px solid #ac7d31;background:#fdf7e8;border-radius:8px;padding:12px 17px;margin:17px 0}
+.callout p{margin:5px 0 0}
+.search{background:var(--pale);border-radius:10px;padding:13px 16px;margin-top:22px}
+.search label{display:block;font-weight:700}
+.search input{width:100%;margin-top:5px;font:inherit;border:1px solid #88ada2;border-radius:7px;padding:7px 10px;color:var(--ink);background:white}
+.search p{font-size:.9rem;margin:7px 0 0;color:var(--muted)}
+.annotation{border:1px solid var(--line);border-radius:11px;padding:15px 17px;margin:12px 0;scroll-margin:18px}
+.annotation h3{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0}
+.annotation h3 code{font-size:1em}
+.annotation-example{color:var(--muted);margin:.5em 0}
+.badge{font-size:.78rem;font-weight:500;color:var(--muted)}
+details{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+summary{color:var(--primary);cursor:pointer;font-size:.9rem;font-weight:650}
+.locations{font-size:.88rem;overflow-wrap:anywhere}
+.locations span{display:inline-block;margin-left:.65em;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);padding:17px 0 24px;font-size:.9rem}
+[hidden]{display:none!important}
+@media(max-width:880px){.wrap{width:calc(100% - 30px)}.layout{grid-template-columns:1fr;gap:14px;padding:15px 0 25px}aside{position:static;max-height:none}aside nav{display:flex;flex-wrap:wrap}.hero{padding:27px 0 30px}}
+@media(max-width:480px){.wrap{width:calc(100% - 22px)}main{padding:17px}.lessons a{padding:4px 8px;font-size:.81rem}th,td{padding:8px 9px}.table-scroll table{min-width:420px}}
+@media print{header{background:white;color:black;border-bottom:1px solid #aaa}.hero p,.brand{color:black}.layout{display:block}.wrap{width:100%}aside,.top,.search,footer{display:none}main{box-shadow:none;border:0;padding:0}.annotation{break-inside:avoid}pre{border:1px solid #bbb;color:black;background:#fff;white-space:pre-wrap}.table-scroll{overflow:visible}}
+
+.lesson-map{margin:22px 0 30px;border:1px solid #b8cec7;border-radius:14px;background:#f4f8f5;padding:clamp(14px,3vw,30px);color:#163b36}
+.lesson-map figcaption{font-weight:750;font-size:1.25rem;line-height:1.5}.map-lead{margin:5px 0 18px;font-size:.95rem}
+.map-step{display:grid;grid-template-columns:minmax(135px, .8fr) minmax(0,1.55fr);align-items:center;gap:18px;position:relative}
+.map-box{position:relative;padding:10px 12px;border:1.5px solid #387567;border-radius:8px;background:white;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.map-box small{display:block;color:#45655e;font-size:.74rem;font-weight:550}.map-note{font-size:.93rem;line-height:1.55;border-left:2px solid #bad0c6;padding-left:12px}
+.map-arrow{width:calc((100% - 18px)*.8/2.35);text-align:center;color:#287261;font-size:1.25rem;line-height:1.35}
+.map-box.reply{background:#e1eff9;border-color:#49809d}.map-box.remote{background:#fff0d7;border-color:#a77a37}
+.fork{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}.fork div{padding:12px;border:1px dashed #6c9184;background:white;border-radius:8px;font-size:.93rem}.fork b{display:block}
+.lesson-check{padding:12px 16px;border:1px solid #b9d4c7;border-radius:8px;background:#f8fbf8}.lesson-check summary{font-size:1rem}
+@media(max-width:600px){.map-step{grid-template-columns:1fr;gap:5px}.map-note{margin-left:8px}.map-arrow{width:100%}.fork{grid-template-columns:1fr}}
+
+:root{--ink:#152944;--primary:#174f86;--muted:#506780;--line:#dce3eb;--bg:#f4f5f7;--pale:#edf3fa}
+body{font-family:Inter,"Microsoft YaHei","Segoe UI",sans-serif}
+header{background:linear-gradient(112deg,#132941 0%,#193957 67%,#214760 100%);border-bottom:4px solid #eeb37e}
+.brand{color:#ffddbd;letter-spacing:.08em}.lessons a[aria-current],.lessons a:hover{background:#44617a}
+.hero{max-width:none;display:grid;grid-template-columns:1.25fr 1fr;gap:30px;align-items:center;padding:34px 0}
+.hero p{color:#dce7ef}.hero h1{font-size:clamp(1.9rem,3.7vw,3.1rem)}
+.miniature{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px 10px;border-radius:14px;background-color:#102b42;background-image:radial-gradient(#436073 1px,transparent 1px);background-size:13px 13px}
+.miniature .mini-node{display:grid;justify-items:center;gap:9px;font-size:.83rem;color:#f5f8fc;font-weight:650}
+.miniature .connector{color:#ffd6a8}
+.glyph{display:inline-block;position:relative;width:44px;height:32px;border:2px solid currentColor;color:#ace1e0;background:#17465a;border-radius:5px}
+.glyph:before,.glyph:after{content:"";position:absolute}
+.glyph.browser:before{left:0;right:0;top:7px;border-top:2px solid currentColor}.glyph.browser:after{left:5px;top:2px;width:3px;height:3px;border-radius:50%;background:currentColor;box-shadow:5px 0 currentColor,10px 0 currentColor}
+.glyph.server{background:repeating-linear-gradient(to bottom,#23495a 0 8px,#99ced2 8px 10px)}.glyph.server:after{width:4px;height:4px;left:4px;top:2px;background:#ffcd96;border-radius:50%;box-shadow:0 10px #ffcd96,0 20px #ffcd96}
+.glyph.db{border-radius:50% / 20%;background:#295163}.glyph.db:before{inset:-2px -2px auto;height:9px;border:2px solid currentColor;border-radius:50%}.glyph.db:after{bottom:6px;left:0;right:0;height:7px;border-bottom:1px solid currentColor;border-radius:50%}
+.glyph.file{width:28px;border-radius:3px;color:#ffcf9f}.glyph.file:before{left:4px;right:4px;top:8px;height:2px;background:currentColor;box-shadow:0 6px currentColor,0 12px currentColor}
+.glyph.code:before{content:"{ }";inset:0;text-align:center;line-height:26px;font:700 21px/26px Consolas,monospace;color:#ffdcbb}
+main{border-radius:14px}aside{background:white}h2{color:#183a59}
+.lesson-map{background:#f5f8fc;border-color:#cddae7}.map-box{background:white;border-color:#7094ad;color:#183b56}.map-box small{color:#416681}.map-arrow{color:#56849e}
+.map-box.remote{border-color:#c69355;background:#fff2e0}.annotation h3{color:#203d57}.annotation:nth-of-type(odd){background:#fafbfd}
+.casebook{margin:0 0 28px;border:1px solid #cbd9e6;border-radius:14px;overflow:hidden;background:#fff}
+.casebook figcaption{background:#edf3f8;padding:18px 21px;border-bottom:1px solid #cfdae4;font-size:1.17rem;font-weight:750;color:#213f5d}
+.casebook .brief{margin:15px 21px;color:#3f5771}.casebody{display:grid;grid-template-columns:minmax(160px,.7fr) minmax(0,1.7fr);min-height:200px}
+.caselist{padding:9px;display:grid;align-content:start;gap:4px;background:#f6f8fa}.caselist button{cursor:pointer;text-align:left;border:1px solid transparent;border-radius:7px;background:transparent;font:inherit;font-size:.91rem;padding:8px 12px;color:#234562}.caselist button[aria-pressed=true]{background:#173e5b;color:white}.caselist button:hover{border-color:#7997aa}
+.casestage{padding:16px 22px}.casestage h3{margin:0;color:#254665}.datatrip{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:12px}.datatrip span{padding:4px 9px;border:1px solid #adcad0;background:#edf7f7;border-radius:6px;font-size:.87rem}.datatrip b{color:#526879}
+.casestage pre{background:#1d3044;white-space:pre-wrap;overflow-wrap:anywhere}.casebook a{font-size:.9rem}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:16px}.miniature{justify-content:flex-start;padding:12px 18px;gap:12px}.miniature .mini-node{font-size:.76rem}.casebody{grid-template-columns:1fr}.caselist{display:flex;flex-wrap:wrap}.caselist button{padding:5px 9px}.casestage{padding:13px}.casebook .brief{margin:12px}.hero{padding:19px 0}.miniature .glyph{transform:scale(.84)}}
+@media print{.casebook .casestage[hidden]{display:block!important}.caselist,.miniature{display:none}.casebody,.hero{display:block}}
+.hero>*,.casebody>*,.casestage,.caselist{min-width:0}.casebook{max-width:100%}.casestage h3,.casestage p{overflow-wrap:anywhere}@media(max-width:760px){.casebody,.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="top"><div class="brand">坊市 FORO · 项目教程</div><nav class="lessons" aria-label="三节课"><a href="index.html" aria-current="page">01 启动与配置</a><a href="02-annotations.html">02 注解手册</a><a href="03-request-flow.html">03 请求链路</a></nav></div>
+<div class="hero"><div><h1>启动、POM 与 YAML</h1><p>从 Maven 构建到六个进程监听端口，读懂配置在哪里加载、应用如何启动。</p></div><div class="miniature" aria-label="本课流程"><span class="mini-node"><i aria-hidden="true" class="glyph file"></i>YAML</span><span class="connector" aria-hidden="true">→</span><span class="mini-node"><i aria-hidden="true" class="glyph code"></i>Spring 容器</span><span class="connector" aria-hidden="true">→</span><span class="mini-node"><i aria-hidden="true" class="glyph server"></i>交易服务</span></div></div></div></header>
+<div class="layout wrap">
+<aside><strong>本课目录</strong><nav aria-label="本课目录"><a href="#case-walk">订单案例演练</a><a href="#section-1">先看启动地图</a><a href="#section-2">POM 怎么读</a><a href="#section-3">YAML 怎么读</a><a href="#section-4">从 main 到端口启动</a><a href="#section-5">本地启动与逐层验收</a></nav></aside>
+<main id="lesson"><figure class="casebook" id="case-walk"><figcaption>一笔订单开始前，商城怎样启动？</figcaption><p class="brief">以交易服务为例。最终目标是让用户 42 能在商城下单。先追踪端口 8083，再看接单所需的对象从哪里来。</p><div class="casebody"><div class="caselist" role="group" aria-label="选择案例步骤"><button type="button" aria-controls="case-part-0">准备依赖</button><button type="button" aria-controls="case-part-1">读取配置</button><button type="button" aria-controls="case-part-2">组装对象</button><button type="button" aria-controls="case-part-3">接收请求</button></div><div><section class="casestage" id="case-part-0"><h3>编译出交易服务</h3><div class="datatrip"><span>Maven</span><b aria-hidden="true">→</b><span>trade-service.jar</span><b aria-hidden="true">→</b><span>JVM</span></div><p>Boot Web starter 带来 MVC 与 Tomcat，数据库 starter 带来数据访问组件。启动入口是 TradeApplication.main。</p><pre><code>java -jar backend/trade-service/target/trade-service.jar</code></pre><a href="#section-2">阅读相关讲解 →</a></section><section class="casestage" id="case-part-1"><h3>同一个进程从哪里获得端口和库名？</h3><div class="datatrip"><span>bootstrap.yml</span><b aria-hidden="true">→</b><span>Nacos + 本地 YAML</span><b aria-hidden="true">→</b><span>Environment</span></div><p>共享 JDBC 配置引用本地库名 foro-trade。server.port 在本服务 application.yaml 中取 8083。Spring 将不同来源的键整理进 Environment，供后续绑定。</p><pre><code>server.port = 8083
+foro.db.database = foro-trade</code></pre><a href="#section-3">阅读相关讲解 →</a></section><section class="casestage" id="case-part-2"><h3>谁把订单服务交给控制器？</h3><div class="datatrip"><span>扫描与条件判断</span><b aria-hidden="true">→</b><span>Bean 定义</span><b aria-hidden="true">→</b><span>实例与代理</span></div><p>容器扫描到 OrderController、OrderServiceImpl。Mapper 扫描注册数据库代理，Feign 扫描注册 HTTP 客户端代理。实例化控制器时，Spring 通过构造器注入订单服务。</p><pre><code>OrderController → IOrderService → OrderServiceImpl</code></pre><a href="#section-4">阅读相关讲解 →</a></section><section class="casestage" id="case-part-3"><h3>网关怎样找到已经启动的交易服务？</h3><div class="datatrip"><span>Trade 监听 8083</span><b aria-hidden="true">→</b><span>Nacos 实例列表</span><b aria-hidden="true">→</b><span>Gateway</span></div><p>服务名 trade-service 对应可用实例。网关加载 /orders 路由后，收到匹配请求时可解析 lb://trade-service 并转发。启动和转发发生在两个不同的时刻。</p><pre><code>/orders/** → lb://trade-service → 实例地址:8083</code></pre><a href="#section-5">阅读相关讲解 →</a></section></div></div></figure><h2 id="section-1">先看启动地图</h2><figure class="lesson-map"><figcaption>启动时序图 · 从 main 到应用就绪</figcaption><p class="map-lead">假设你刚刚运行一个使用 Tomcat 的 Spring Boot 2.7 应用。沿箭头读左侧动作，右侧解释此时容器手里多了什么。</p><div class="map-step"><div class="map-box "><small>① JVM 调用 main</small>进入 SpringApplication.run</div><div class="map-note">入口类作为 primary source 传入。Boot 根据类路径推断应用类型，准备启动监听器。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>② prepareEnvironment</small>准备 Environment</div><div class="map-note">命令行参数、系统属性、环境变量等成为属性源。环境准备事件触发配置加载，Config Data 机制查找 application 配置并处理 profile。下图把这个步骤放大。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>③ createApplicationContext → prepareContext</small>创建并准备 IoC 容器</div><div class="map-note">创建适合 Servlet 应用的上下文，关联 Environment，再把入口配置类登记为 BeanDefinition。这个定义记录要创建什么对象。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>④ refresh · BeanFactory 后处理阶段</small>解析配置类，登记更多定义</div><div class="map-note">ConfigurationClassPostProcessor 解析入口。组件扫描找到业务组件，自动配置导入器选择候选配置。条件匹配的配置及其 @Bean 方法贡献更多 BeanDefinition。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>⑤ refresh · onRefresh</small>准备内嵌 Web 服务器</div><div class="map-note">Servlet Web 上下文取得 WebServerFactory 并创建 WebServer。为创建服务器所需的部分 Bean 此时已经实例化。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>⑥ finishBeanFactoryInitialization</small>创建其余非懒加载单例</div><div class="map-note">Spring 按依赖关系取 Bean、调用构造器、注入属性并执行初始化回调。Bean 后处理器可包装事务等代理。懒加载对象可延后到首次使用。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box reply"><small>⑦ finishRefresh → callRunners</small>启动监听，再执行 Runner</div><div class="map-note">生命周期组件启动 WebServer。上下文刷新完成后调用 ApplicationRunner 和 CommandLineRunner。Runner 成功结束才发布 ApplicationReadyEvent。</div></div></figure><details class="lesson-check"><summary>预测一下：如果订单服务的构造器需要一个容器里没有的 Bean，会在哪一步发现？</summary><p>通常在创建订单服务并解析构造器依赖时失败，错误会说明缺少哪种类型。先查组件扫描和条件报告，找出那条 BeanDefinition 为什么没有登记。</p></details>
+
+
+<p>打开的是一个 Maven 多模块仓库。<strong>执行一次 Maven 构建可以编译整个后端，运行时则要启动六个 Java 进程。</strong> <code>front/</code> 里的 HTML、Vue 和 Axios 由 Nginx 提供，无需 npm 构建。</p>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>入口类 / 模块</th>
+<th>本地端口</th>
+<th>运行后的职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GatewayApplication</code> · foro-gateway</td>
+<td>8080</td>
+<td>注册名 <code>gateway</code>。WebFlux 网关、动态路由、JWT 验证</td>
+</tr>
+<tr>
+<td><code>ItemApplication</code> · item-service</td>
+<td>8081</td>
+<td>商品、库存、搜索，连接 <code>foro-item</code></td>
+</tr>
+<tr>
+<td><code>CartApplication</code> · cart-service</td>
+<td>8082</td>
+<td>购物车，连接 <code>foro-cart</code></td>
+</tr>
+<tr>
+<td><code>TradeApplication</code> · trade-service</td>
+<td>8083</td>
+<td>下单与关单，连接 <code>foro-trade</code></td>
+</tr>
+<tr>
+<td><code>PayApplication</code> · pay-service</td>
+<td>8084</td>
+<td>支付单和余额支付，连接 <code>foro-pay</code></td>
+</tr>
+<tr>
+<td><code>UserApplication</code> · user-service</td>
+<td>8085</td>
+<td>账户、登录与地址，连接 <code>foro-user</code></td>
+</tr>
+<tr>
+<td><code>foro-api</code> / <code>foro-common</code></td>
+<td>无</td>
+<td>契约库 / 通用配置与工具库，由应用依赖并装入进程</td>
+</tr>
+<tr>
+<td>Nginx</td>
+<td>18080 / 18081 / 18082</td>
+<td>商城前台 / 商品管理 / 运营后台</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../backend/pom.xml">聚合 POM</a> · <a href="../../front/nginx.local.conf">Nginx 本地配置</a></p>
+<h2 id="section-2">POM 怎么读</h2>
+<p>POM 是 Maven 的构建模型。先读 <a href="../../backend/pom.xml">backend/pom.xml</a>，再读一个子模块的 <a href="../../backend/trade-service/pom.xml">trade-service/pom.xml</a>，最后用有效 POM 查看继承后的结果。</p>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>标签</th>
+<th>如何解读当前项目</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>groupId:artifactId:version</code></td>
+<td>发布坐标。例如父工程是 <code>com.foro:foro:1.0.0</code>。依赖内部模块时，Maven 用坐标在当前 reactor 或仓库查找工件</td>
+</tr>
+<tr>
+<td><code>packaging=pom</code> 与 <code>modules</code></td>
+<td>父工程聚合八个模块，自己没有可执行 JAR。Maven 按依赖关系排序，<code>modules</code> 顺序只是输入之一</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>子模块继承 Foro 的公共配置。Foro 再继承 <code>spring-boot-starter-parent:2.7.12</code>。父 POM 的空 <code>relativePath</code> 表示通过仓库解析 Boot 父工程</td>
+</tr>
+<tr>
+<td><code>properties</code></td>
+<td>给版本、编码或插件提供集中变量，<code>${spring-cloud.version}</code> 取项目属性</td>
+</tr>
+<tr>
+<td><code>dependencyManagement</code></td>
+<td>管理依赖的默认版本。Cloud 和 Cloud Alibaba 的 BOM 用 <code>type=pom</code> + <code>scope=import</code> 导入。此处登记版本后，使用模块还要声明实际依赖，或由传递依赖引入</td>
+</tr>
+<tr>
+<td><code>dependencies</code></td>
+<td>真正加入构建的依赖。父工程声明的 Lombok 和测试 starter 由子模块继承。交易服务自己的 Web、AMQP、Seata、MyBatis-Plus 等 starter 按用途加入</td>
+</tr>
+<tr>
+<td><code>scope</code></td>
+<td>普通 <code>compile</code> 依赖可参与编译并进入运行环境。<code>test</code> 只用于测试。<code>foro-common</code> 对 MVC、Tomcat、部分 MyBatis/AMQP 类使用 <code>provided</code>，应用按需要提供运行依赖</td>
+</tr>
+<tr>
+<td><code>build/pluginManagement</code></td>
+<td>统一管理插件版本与参数。当前 compiler 3.8.1 明确配置 <code>source/target=11</code>，有效 POM 有此配置，虽然 properties 里还能看到 17</td>
+</tr>
+<tr>
+<td>子模块 <code>build/plugins</code></td>
+<td>六个应用声明 Boot Maven 插件，由 <code>repackage</code> 生成包含应用与依赖的可运行 JAR。<code>finalName</code> 取模块名，文件名不带版本号。API、Common 产出供依赖的常规 JAR</td>
+</tr>
+</tbody>
+</table></div>
+<h3>由依赖推断应用行为</h3>
+<ul>
+<li><strong>Web</strong>：五个业务服务的 <code>spring-boot-starter-web</code> 提供 MVC 和内嵌 Tomcat。网关的 <code>spring-cloud-starter-gateway</code> 走响应式 WebFlux 路线，通常由 Reactor Netty 提供 HTTP 服务器。</li>
+<li><strong>配置与注册</strong>：Nacos Config 读取集中配置，Nacos Discovery 注册及查找实例，Bootstrap starter 让这一代 Spring Cloud 使用传统 bootstrap 加载机制。</li>
+<li><strong>访问数据</strong>：MyBatis-Plus starter 装配 Mapper、SqlSession 等，MySQL Connector/J 是 JDBC 驱动。依赖中有驱动之后仍需要有效的数据源和真实业务表。</li>
+<li><strong>服务互调</strong>：<code>foro-api</code> 声明 OpenFeign 与 Spring Cloud LoadBalancer。Trade/Cart/Pay/User 还声明 Feign 的 OkHttp 集成。依赖与开关都具备时，Feign 可用 OkHttp 发请求。</li>
+<li><strong>其他能力</strong>：AMQP 接入 RabbitMQ；Seata 管理跨库事务；Sentinel 做流控；Lombok 编译时生成代码；Hutool 提供工具方法；Knife4j 展示 API 文档。商品模块虽声明 Elasticsearch 客户端，当前 <code>SearchController</code> 使用 MyBatis-Plus 查 MySQL。</li>
+</ul>
+<pre><code class="language-powershell"># 从仓库根目录执行
+mvn -v
+mvn -f backend/pom.xml help:effective-pom &quot;-Doutput=target/effective-pom.xml&quot;
+mvn -f backend/pom.xml -pl trade-service -am dependency:tree
+</code></pre>
+<p><code>-f</code> 指定 POM，<code>-pl</code> 选项目，<code>-am</code> 追加被依赖的 reactor 模块。先看 <code>mvn -v</code> 里 Maven 实际使用的 JDK，本机核对为 JDK 17。IDEA 的 Project SDK、Maven Runner JDK 和运行配置 JRE 也各有设置。<a href="https://maven.apache.org/guides/introduction/introduction-to-the-pom.html">Maven POM 官方说明</a></p>
+<h2 id="section-3">YAML 怎么读</h2><figure class="lesson-map"><figcaption>配置读取图 · 跟踪 server.port 的一生</figcaption><p class="map-lead">假设 application.yaml 写 8080，application-dev.yaml 写 8083，启动参数再指定 9083。这个例子只考虑本地 Boot 配置与命令行。</p><div class="map-step"><div class="map-box "><small>ConfigDataEnvironmentPostProcessor</small>发现配置文件</div><div class="map-note">默认搜索 classpath 根及 config 目录、当前目录及其 config 等位置。文件可以打进 JAR，也可放在应用外。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>spring.profiles.active=dev</small>确定活动 profile</div><div class="map-note">加载基础配置并处理 dev 对应配置。在同一位置，profile 专用值覆盖基础值，此时文件层给出 8083。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Environment.getProperty</small>合并属性源并解析键</div><div class="map-note">YAML 嵌套键 server → port 对应 server.port。命令行传入 --server.port=9083 时，在本例中该来源优先，查询得到 9083。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>Binder → ServerProperties</small>绑定到配置对象</div><div class="map-note">Binder 按前缀 server 绑定，把文本转换成需要的 Java 类型。业务也可用 @ConfigurationProperties 把一组相关键绑定到属性类。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box reply"><small>WebServerFactoryCustomizer</small>应用配置并监听端口</div><div class="map-note">Boot 的服务器定制器读取 ServerProperties 并设置工厂，随后创建、启动服务器。可在启动日志查看最终端口。</div></div></figure><p><strong>加入 Nacos 时发生了什么？</strong> Foro 引入 bootstrap starter。传统 Spring Cloud bootstrap 上下文先取得应用名、配置中心地址等信息，Nacos 配置定位器按 Data ID 读取远程内容，把远程属性源交给主应用环境。主容器随后可从 Environment 解析这些值。远程源与本地源的覆盖要看实际配置和来源顺序。</p>
+<p>YAML 用空格表示层级。<code>server:</code> 下一层的 <code>port: 8083</code> 会被 Spring 当作 <code>server.port</code>。短横线表示列表项；<code>${NAME:default}</code> 表示找不到配置项 <code>NAME</code> 时使用默认值。这里用交易服务举例。</p>
+<pre><code class="language-yaml"># bootstrap.yml，示意摘录
+spring:
+  application:
+    name: trade-service
+  profiles:
+    active: dev
+  cloud:
+    nacos:
+      server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
+      config:
+        file-extension: yaml
+        shared-configs:
+          - data-id: shared-jdbc.yaml
+          - data-id: shared-amqp.yaml
+</code></pre>
+<pre><code class="language-yaml"># application.yaml，示意摘录
+server:
+  port: 8083
+foro:
+  db:
+    database: foro-trade
+</code></pre>
+<ol>
+<li>Bootstrap 阶段知道应用名、活动 profile、Nacos 地址和共享 Data ID。这个版本的 Nacos Config 还可按应用名和 profile 查 <code>trade-service.yaml</code>、<code>trade-service-dev.yaml</code> 等应用级配置，当前仓库提供的是共享样例。</li>
+<li>应用环境合并本地和远程属性源。远程共享 JDBC 模板引用 <code>${foro.db.database}</code>，取到交易模块的 <code>foro-trade</code> 后拼出 JDBC URL。最终生效值要结合属性源和覆盖规则判断。</li>
+<li>Spring Boot 读取 <code>server.port</code> 启动服务器，读取 <code>spring.datasource.*</code> 自动装配数据源。业务定义的 <code>foro.cart</code>、<code>foro.jwt</code>、<code>foro.auth</code> 通过 <code>@ConfigurationProperties</code> 绑定。自定义前缀只有被代码、自动配置或其他属性消费时才产生效果。</li>
+</ol>
+<p><a href="../../backend/trade-service/src/main/resources/bootstrap.yml">交易 bootstrap.yml</a> · <a href="../../backend/trade-service/src/main/resources/application.yaml">交易 application.yaml</a> · <a href="https://docs.spring.io/spring-boot/docs/2.7.12/reference/htmlsingle/#features.external-config">Spring Boot 配置手册</a></p>
+<h3>Nacos 中逐个放什么</h3>
+<p>以文件名作为 <strong>Data ID</strong>，使用同一 Nacos 命名空间与 <strong>DEFAULT_GROUP</strong>。仓库的 <code>backend/nacos-config/</code> 存放发布用的文件，放进这个目录不会自动导入 Nacos。</p>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>Data ID</th>
+<th>消费方与含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shared-jdbc.yaml</code></td>
+<td>五个业务服务。MySQL 驱动、主机端口、库名占位符、HikariCP 池大小与获取连接等待时间、MyBatis 下划线转驼峰</td>
+</tr>
+<tr>
+<td><code>shared-log.yaml</code></td>
+<td>六个应用。根日志 INFO、业务包 DEBUG，写入运行工作目录下的 <code>logs/应用名.log</code>，配置 Logback 滚动</td>
+</tr>
+<tr>
+<td><code>shared-swagger.yaml</code></td>
+<td>五个业务服务。开启 Knife4j / Springfox 文档相关设置，具体扫描和访问效果以自动配置及实际路由为准</td>
+</tr>
+<tr>
+<td><code>shared-feign.yaml</code></td>
+<td>五个业务服务列出。启用 OkHttp、禁用旧 Apache HTTP 客户端，默认连接 5 秒、读取 10 秒，BASIC 日志。调用方还需要 Feign 及具体客户端依赖</td>
+</tr>
+<tr>
+<td><code>shared-sentinel.yaml</code></td>
+<td>五个业务服务。设置控制台地址和传输端口，<code>eager: false</code>。样例只配置接入，实际限流需有规则</td>
+</tr>
+<tr>
+<td><code>shared-seata.yaml</code></td>
+<td>五个业务服务。启用开关、事务组映射与协调器地址，默认 8091。关闭 Seata 会失去该注解的全局事务能力，局部事务仍依赖自己的配置或 <code>@Transactional</code></td>
+</tr>
+<tr>
+<td><code>shared-amqp.yaml</code></td>
+<td>交易、支付。RabbitMQ 地址、虚拟主机与消费者重试设置，默认连接 5672</td>
+</tr>
+<tr>
+<td><code>gateway-routes.json</code></td>
+<td>网关。五条 <code>Path</code> 路由和 <code>lb://</code> 服务名，通过 <code>DynamicRouteLoader</code> 主动读取和订阅</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../backend/nacos-config/shared-jdbc.yaml">JDBC 配置</a> · <a href="../../backend/nacos-config/gateway-routes.json">路由配置</a></p>
+<h2 id="section-4">从 main 到端口启动</h2><figure class="lesson-map"><figcaption>自动配置判断图 · 分页拦截器会怎样注册？</figcaption><p class="map-lead">用 Foro 的 MyBatisConfig 跟踪一次条件判断。Boot 2.7 可从 AutoConfiguration.imports 发现自动配置，也兼容本项目使用的 spring.factories 注册方式。</p><div class="map-step"><div class="map-box "><small>@EnableAutoConfiguration</small>发现候选配置</div><div class="map-note">入口的 @SpringBootApplication 包含自动配置开关。Common JAR 在 spring.factories 中登记 MyBatisConfig，Boot 据此发现候选。</div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>@ConditionalOnClass</small>类路径有需要的类吗？</div><div class="map-note"><div class='fork'><div><b>否 → 跳过整个配置</b>应用无需创建分页组件。</div><div><b>是 ↓ 继续</b>MyBatis-Plus 的拦截器类和 BaseMapper 都存在。</div></div></div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box "><small>@ConditionalOnMissingBean</small>已有该类型的 Bean 吗？</div><div class="map-note"><div class='fork'><div><b>有 → 使用现有定义</b>框架让应用提供自己的拦截器。</div><div><b>没有 ↓ 登记默认定义</b>将 mybatisPlusInterceptor() 注册为 Bean 工厂方法。</div></div></div></div><div class="map-arrow" aria-hidden="true">↓</div><div class="map-step"><div class="map-box reply"><small>实例化与依赖装配</small>创建并使用拦截器</div><div class="map-note">容器需要这个对象时调用工厂方法。项目在方法里加入 MySQL 分页插件。可用 --debug 启动，在条件评估报告里找 MyBatisConfig 的匹配结果。</div></div></figure><p>对照阅读启动方法与配置加载规则。<a href="https://github.com/spring-projects/spring-boot/blob/v2.7.12/spring-boot-project/spring-boot/src/main/java/org/springframework/boot/SpringApplication.java">SpringApplication 2.7.12 源码</a> · <a href="https://docs.spring.io/spring-boot/docs/2.7.12/reference/html/features.html#features.external-config">Boot 外部配置说明</a></p>
+<pre><code class="language-java">@SpringBootApplication
+@MapperScan(&quot;com.foro.trade.mapper&quot;)
+@EnableFeignClients(basePackages = &quot;com.foro.api.client&quot;,
+                    defaultConfiguration = DefaultFeignConfig.class)
+public class TradeApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(TradeApplication.class, args);
+    }
+}
+</code></pre>
+<p>这段按仓库入口能力整理，注解顺序对上述理解没有影响。</p>
+<ol>
+<li>JVM 调用 <code>main</code>。Boot 创建应用上下文并准备 Environment。Environment 是配置读取入口。</li>
+<li><code>@SpringBootApplication</code> 开启自动配置与组件扫描。默认从入口所在的 <code>com.foro.trade</code> 向下找 <code>@Service</code>、<code>@RestController</code>、<code>@Component</code> 等，把实例交给 Spring 容器管理。Bean 就是受容器管理的对象。</li>
+<li>Boot 通过 Common 的 <code>META-INF/spring.factories</code> 发现跨包的 MVC、JSON、MyBatis、MQ 配置。<code>@ConditionalOnClass</code> 检查运行依赖，<code>@Bean</code> 方法把返回值注册进去。网关的 classpath 没有 MVC 前端控制器时，MVC 相关配置会跳过。</li>
+<li><code>@MapperScan</code> 为本服务 Mapper 接口注册代理。交易、购物车、支付、用户入口的 <code>@EnableFeignClients</code> 则扫描 <code>foro-api</code> 契约接口并创建 HTTP 客户端代理。Lombok 的 <code>@RequiredArgsConstructor</code> 在编译时生成构造器，Spring 据此注入依赖。</li>
+<li>各 Web 应用启动端口并向 Nacos 注册实例。网关的 <code>DynamicRouteLoader</code> 在该 Bean 注入完成后触发 <code>@PostConstruct</code>，读取并订阅路由。应用整体是否就绪以启动日志和接口验证为准。</li>
+</ol>
+<p><a href="../../backend/trade-service/src/main/java/com/foro/trade/TradeApplication.java">TradeApplication.java</a> · <a href="../../backend/foro-common/src/main/resources/META-INF/spring.factories">spring.factories</a> · <a href="02-annotations.html">全部注解手册</a></p>
+<h2 id="section-5">本地启动与逐层验收</h2>
+<ol>
+<li><strong>准备基础设施</strong>。启动 Nacos、MySQL。完成下单与支付演练还要准备 RabbitMQ、延迟交换机插件，以及开启 Seata 时的协调器。当前仓库只有 <code>backend/sql/00-seata-undo-log.sql</code>，需要先取得 README 提到的原课程业务 DDL/数据，建立五个 <code>foro-*</code> 库，然后再给参与 AT 的库补 <code>undo_log</code>。</li>
+<li><strong>发布配置</strong>。在 Nacos 配置列表确认 8 个 Data ID 及其组名，设置本地数据库凭据与连接地址。用环境变量或服务配置传参，避免在教学命令里硬编码密码。</li>
+<li><strong>构建</strong>。从仓库根运行下面命令，也可以在 IDEA 把 <code>backend/pom.xml</code> 导入为 Maven 项目，然后运行上表中的入口类。</li>
+</ol>
+<pre><code class="language-powershell">mvn -f backend/pom.xml -DskipTests package
+# 一个服务一个终端，示例为商品服务
+java -jar backend/item-service/target/item-service.jar
+</code></pre>
+<p>使用本机 JDK 17 和 Maven 3.9.4 完成了全部模块打包。若 Maven 卡在下载依赖，可检查自己的 Maven settings 与仓库可达性。打包通过后，接口验收还依赖上述基础设施与业务表。</p>
+<ol start="4">
+<li><strong>逐个启动</strong>。可先启动商品、用户，再购物车、交易、支付，最后网关。此顺序便于诊断。服务发现本身允许实例陆续上线。每个终端或 IDEA 运行配置要使用正确的环境变量。</li>
+<li><strong>启动前端并对比三跳</strong>。在 Nginx 安装目录放置配置并运行 <code>nginx.exe -t</code>，验证通过后启动 Nginx。默认配置引用 <code>mime.types</code>，使用已有安装目录的 <code>conf</code> 便于解析。</li>
+</ol>
+<pre><code class="language-powershell">curl.exe -i &quot;http://127.0.0.1:8081/search/list?pageNo=1&amp;pageSize=3&quot;
+curl.exe -i &quot;http://127.0.0.1:8080/search/list?pageNo=1&amp;pageSize=3&quot;
+curl.exe -i &quot;http://127.0.0.1:18080/api/search/list?pageNo=1&amp;pageSize=3&quot;
+</code></pre>
+<div class="table-scroll" tabindex="0" aria-label="教学对照表"><table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>下一站看什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>商品服务直连就失败</td>
+<td>查看启动报错、JDBC URL、业务 DDL、商品数据和端口</td>
+</tr>
+<tr>
+<td>8081 成功，8080 返回 404 / 503</td>
+<td>404 优先看路径与 Nacos 路由，503 优先看 <code>lb://item-service</code> 是否有可选实例</td>
+</tr>
+<tr>
+<td>8080 成功，18080 失败</td>
+<td>查 Nginx 的监听、静态根路径、<code>/api</code> rewrite 和代理地址</td>
+</tr>
+<tr>
+<td>搜索成功，下单失败</td>
+<td>查登录 token、交易与商品日志、扣库存 Mapper、RabbitMQ、Seata。下单细节见第三课</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>练习</strong>：把交易服务的本地端口临时换成 9083，想一想浏览器为何仍可请求 <code>18080/api/orders</code>。先确认 Nacos 新实例端口，再看 <code>lb://trade-service</code> 的解析结果。</p>
+<p><a href="../../README.md">项目启动说明</a> · <a href="../../backend/sql/00-seata-undo-log.sql">Seata undo_log SQL</a></p></main>
+</div>
+<footer><div class="wrap">坊市 Foro · 从当前工作区源码学习</div></footer>
+<script>
+const search = document.querySelector('#ann-search');
+if (search) {
+  const cards = Array.from(document.querySelectorAll('[data-annotation]'));
+  const groups = cards.reduce((result, card) => {
+    const previous = card.previousElementSibling;
+    const group = previous.tagName === 'H2' ? { heading: previous, cards: [] } : result.at(-1);
+    if (previous.tagName === 'H2') result.push(group);
+    group.cards.push(card);
+    return result;
+  }, []);
+  search.addEventListener('input', () => {
+    const value = search.value.trim().toLowerCase().replace(/^@/, '');
+    let count = 0;
+    cards.forEach(card => {
+      card.hidden = !card.textContent.toLowerCase().includes(value);
+      if (!card.hidden) count += 1;
+    });
+    groups.forEach(group => {
+      group.heading.hidden = group.cards.every(card => card.hidden);
+      const tocLink = document.querySelector('aside a[href="#' + group.heading.id + '"]');
+      tocLink.hidden = group.heading.hidden;
+    });
+    document.querySelector('#ann-count').textContent = count ? count + ' 种注解' : '没有匹配的注解';
+  });
+}
+</script>
+<script>
+document.querySelectorAll('.casebook').forEach(book=>{
+ const controls=[...book.querySelectorAll('button')];
+ const panels=[...book.querySelectorAll('.casestage')];
+ function select(index){
+   controls.forEach((button,n)=>button.setAttribute('aria-pressed', String(n===index)));
+   panels.forEach((panel,n)=>panel.hidden=n!==index);
+ }
+ controls.forEach((button,n)=>button.addEventListener('click',()=>select(n)));
+ select(0);
+});
+</script></body></html>

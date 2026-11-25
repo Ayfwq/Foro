@@ -1,18 +1,38 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>用户管理</title>
+  <title>用户数据管理 · 坊市 Foro</title>
+  <link rel="shortcut icon" href="./favicon.ico">
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link href="./css/main.css" rel="stylesheet">
   <!-- 引入样式 -->
   <link rel="stylesheet" href="./css/element.css">
-
-
   <link rel="stylesheet" href="./css/foro-theme.css">
 </head>
 <body>
+<nav class="admin-navbar">
+  <div class="admin-nav-wrap">
+    <div class="admin-nav-brand">
+      <img class="admin-nav-logo" src="./img/app_icon.png" alt="坊市 Foro">
+      <span class="admin-nav-title">坊市 Foro 数据管理后台</span>
+      <span class="admin-nav-tag">用户域 / user-service</span>
+    </div>
+    <div class="admin-nav-links">
+      <a class="admin-nav-link" href="./items.html">商品管理</a>
+      <a class="admin-nav-link is-active" href="./users.html">用户管理</a>
+      <a class="admin-nav-link" href="http://localhost:18080" target="_blank">🛒 商城前台 ↗</a>
+      <a class="admin-nav-link" href="http://localhost:18082" target="_blank">📊 运营控制台 ↗</a>
+    </div>
+  </div>
+</nav>
 <div id="app">
-  <h1>用户管理</h1>
+  <div class="admin-page-head">
+    <div>
+      <h1>👥 用户数据管理</h1>
+      <p>查看与维护平台注册用户信息、认证授权与账户状态</p>
+    </div>
+  </div>
   <div class="add-btn" >
     <el-button type="primary" size="small" @click="beginAdd">新增用户</el-button>
     <el-pagination

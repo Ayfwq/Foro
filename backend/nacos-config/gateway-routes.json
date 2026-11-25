@@ -1,0 +1,69 @@
+[
+  {
+    "id": "item-service",
+    "uri": "lb://item-service",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/items/**",
+          "_genkey_1": "/search/**"
+        }
+      }
+    ],
+    "filters": []
+  },
+  {
+    "id": "cart-service",
+    "uri": "lb://cart-service",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/carts/**"
+        }
+      }
+    ],
+    "filters": []
+  },
+  {
+    "id": "trade-service",
+    "uri": "lb://trade-service",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/orders/**"
+        }
+      }
+    ],
+    "filters": []
+  },
+  {
+    "id": "pay-service",
+    "uri": "lb://pay-service",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/pay-orders/**"
+        }
+      }
+    ],
+    "filters": []
+  },
+  {
+    "id": "user-service",
+    "uri": "lb://user-service",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/users/**",
+          "_genkey_1": "/addresses/**"
+        }
+      }
+    ],
+    "filters": []
+  }
+]
