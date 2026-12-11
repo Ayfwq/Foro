@@ -1,14 +1,11 @@
 package com.foro.item.controller;
 
-
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.foro.api.dto.ItemDTO;
 import com.foro.api.dto.OrderDetailDTO;
 import com.foro.common.domain.PageDTO;
 import com.foro.common.domain.PageQuery;
 import com.foro.common.utils.BeanUtils;
-import com.foro.item.domain.po.Item;
-import com.foro.item.service.IItemService;
+import com.foro.item.service.ItemService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -21,21 +18,17 @@ import java.util.List;
 @RequestMapping("/items")
 @RequiredArgsConstructor
 public class ItemController {
-
-    private final IItemService itemService;
+    private final ItemService itemService;
 
     @ApiOperation("分页查询商品")
     @GetMapping("/page")
     public PageDTO<ItemDTO> queryItemByPage(PageQuery query) {
-        // 1.分页查询
-        Page<Item> result = itemService.page(query.toMpPage("update_time", false));
-        // 2.封装并返回
-        return PageDTO.of(result, ItemDTO.class);
+        return PageDTO.of(itemService.page(query.toMpPage("update_time", false)), ItemDTO.class);
     }
 
     @ApiOperation("根据id批量查询商品")
     @GetMapping
-    public List<ItemDTO> queryItemByIds(@RequestParam("ids") List<Long> ids){
+    public List<ItemDTO> queryItemByIds(@RequestParam("ids") List<Long> ids) {
         return itemService.queryItemByIds(ids);
     }
 
@@ -48,37 +41,30 @@ public class ItemController {
     @ApiOperation("新增商品")
     @PostMapping
     public void saveItem(@RequestBody ItemDTO item) {
-        // 新增
-        itemService.save(BeanUtils.copyBean(item, Item.class));
+        itemService.createItem(item);
     }
 
     @ApiOperation("更新商品状态")
     @PutMapping("/status/{id}/{status}")
-    public void updateItemStatus(@PathVariable("id") Long id, @PathVariable("status") Integer status){
-        Item item = new Item();
-        item.setId(id);
-        item.setStatus(status);
-        itemService.updateById(item);
+    public void updateItemStatus(@PathVariable("id") Long id, @PathVariable("status") Integer status) {
+        itemService.changeItemStatus(id, status);
     }
 
     @ApiOperation("更新商品")
     @PutMapping
     public void updateItem(@RequestBody ItemDTO item) {
-        // 不允许修改商品状态，所以强制设置为null，更新时，就会忽略该字段
-        item.setStatus(null);
-        // 更新
-        itemService.updateById(BeanUtils.copyBean(item, Item.class));
+        itemService.editItem(item);
     }
 
     @ApiOperation("根据id删除商品")
     @DeleteMapping("{id}")
     public void deleteItemById(@PathVariable("id") Long id) {
-        itemService.removeById(id);
+        itemService.deleteItem(id);
     }
 
     @ApiOperation("批量扣减库存")
     @PutMapping("/stock/deduct")
-    public void deductStock(@RequestBody List<OrderDetailDTO> items){
+    public void deductStock(@RequestBody List<OrderDetailDTO> items) {
         itemService.deductStock(items);
     }
 }

@@ -225,7 +225,7 @@ docker compose ps
 
 准备脚本只修改副本里的数据库名，生成 `deploy/mysql-init/foro-*.sql`，并在缺少本地凭据时生成 `.env` 和 `.secrets/foro.jks`。这些文件只在本机保留。用户库采用 `hm-user.sql`，因为它同时包含用户表和地址表。资料中的 `user.sql` 只包含用户表。`nacos.sql` 是供 Nacos 使用外部 MySQL 时导入的旧表结构和角色数据。本 Compose 使用 Nacos 单机内置存储，由 `nacos-init` 发布仓库的配置和路由，因此无需导入 `nacos.sql`。
 
-启动后访问 [商城](http://localhost:18080)、[管理后台](http://localhost:18081) 或 [运营端](http://localhost:18082)。网关绑定在 `localhost:8080`，Nacos 控制台绑定在 `localhost:8848/nacos`，RabbitMQ 管理页绑定在 `localhost:15672`。这些入口用于本机开发。Seata 客户端在 Compose 中显式关闭，Sentinel 控制台没有部署。
+启动后访问 [商城](http://localhost:18080)、[管理后台](http://localhost:18081) 或 [运营端](http://localhost:18082)。网关绑定在 `localhost:8080`，Nacos 控制台绑定在 `localhost:8848/nacos`，RabbitMQ 管理页绑定在 `localhost:15672`，Seata 控制台绑定在 `localhost:7099`。Compose 会启动 Seata Server，并启用业务服务中的 Seata 客户端。Sentinel 控制台没有部署。
 
 首次部署时，MySQL 导入和 Nacos 配置发布可以并行。两者完成后才会启动业务服务，最后启动网关和 Nginx。可用 `docker compose logs mysql nacos-init` 查看初始化结果。课程 SQL 带有演示数据，限本地使用。MySQL、Nacos、RabbitMQ 的数据和 Java 服务的文件日志分别保存在命名卷中。Nginx 的配置与静态文件通过只读挂载提供。MySQL 已有卷不会自动重跑导入。`docker compose down` 会保留数据卷。再次拉起时会保留 Nacos 中现有的配置。确实要以仓库配置覆盖现有内容时，设置 `NACOS_REPLACE_CONFIGS=true` 后运行 `docker compose run --rm nacos-init`。
 
@@ -283,36 +283,69 @@ $env:RABBITMQ_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Rab
 
 > 网关的 JWT 密钥库随仓库提供（`foro-gateway/src/main/resources/foro.jks`），仅供本地演示使用；部署到生产环境请替换为自有密钥并通过环境变量注入口令。
 
+## 商品搜索与索引同步
+
+本地 Compose 会安装商品索引的 MySQL 表，并启动 Elasticsearch 8.19。商城的 `GET /search/list` 和 `POST /search/filters` 由 `item-service` 提供，后台编辑、商品详情和交易仍读 MySQL。搜索按标题分词匹配，支持品牌、分类、单边或双边价格范围及销量/价格排序。品牌和分类各返回最多 100 个选项。搜索列表每页最多 100 条，最多浏览前 10000 条匹配结果。
+
+首次启动时，商品服务从 MySQL 批量构建上架商品索引，校验条数后挂载 `foro-items` 别名。索引尚未就绪或 Elasticsearch 请求失败时，列表和筛选回退到 MySQL，关键词按包含匹配，默认按更新时间排序。设置 `FORO_SEARCH_READ_ELASTICSEARCH=false` 并重新创建商品容器可以主动切回 MySQL，索引同步仍会继续。
+
+商品增删改和上下架在同一事务中写入 `item_search_outbox`。发布任务在 RabbitMQ 确认且成功路由后记录发送时间。消费者回查商品当前状态，更新或移除索引文档；超出重试次数的消息进入 `foro.item.search.dead`。变更需要经过后台发布、消费和 ES 刷新才会出现在商城，结算价格和库存以 MySQL 为准。
+
+Docker 构建环境访问 Maven Central 较慢时，可以为当前终端设置 `$env:FORO_MAVEN_MIRROR_URL = 'https://maven.aliyun.com/repository/public'` 再执行 Compose 构建。未设置时使用 Maven 默认仓库。
+
+商品名称使用 IK 的 `ik_max_word` 分析器。Compose 构建 Elasticsearch 镜像时会安装与 Elasticsearch 同版本的 IK 插件。使用外部 Elasticsearch 时，需在服务端安装兼容的 IK 插件。
+
+**重建索引**
+
+从旧版升级时，先执行 `docker compose up -d --build --wait elasticsearch` 更新 Elasticsearch，再执行 `docker compose build item-service` 更新索引定义，接着运行下方命令重建索引并切换别名。已有索引会继续使用原分词规则，直到切换到新索引。
+
+```powershell
+docker compose run --rm --no-deps item-service --spring.main.web-application-type=none --spring.cloud.service-registry.auto-registration.enabled=false --foro.search.maintenance-mode=rebuild
+```
+
+商城在重建期间可以读取现有索引。请在商品后台低峰期运行，商品编辑和索引消费需要等待数据库锁，长时间等待的编辑请求可能超时。新索引的批量写入和条数校验成功后，使用一次原子操作切换别名。旧物理索引保留供核对。重建命令失败时可查看商品服务日志和 Elasticsearch 中的候选索引，再重新执行。
+
+**重放失败消息**
+
+修复 Elasticsearch 连接或索引故障后，运行以下命令。每次最多把 100 条死信重新写入 Outbox，写入成功才确认对应死信。商品服务会按正常流程重新发布并同步这些商品。
+
+```powershell
+docker compose run --rm --no-deps item-service --spring.main.web-application-type=none --spring.cloud.service-registry.auto-registration.enabled=false --foro.search.maintenance-mode=replay
+```
+
+直接运行 Java 服务时，搜索模块默认关闭。要启用它，先执行 `backend/sql/01-item-search.sql`，配置 RabbitMQ 和 Elasticsearch，再设置 `FORO_SEARCH_ENABLED=true` 与 `FORO_SEARCH_URL`。
+
 ## 目录结构
 
 ```
 foro/
-├── front/                        # 前端：三套静态站点，无需构建
+├── front/                        # 前端：三套静态站点 + shared 共享资源，无需构建
+│   ├── shared/                   # 公共库（Vue/axios/Element/ECharts）、common.js、crud.js、主题与图标
 │   ├── portal/                   # 商城前台：首页 / 搜索 / 购物车 / 下单 / 支付
 │   ├── admin/                    # 商品与用户管理
 │   ├── console/                  # 运营控制台（含 ECharts 看板）
-│   ├── nginx.conf                # 三站点托管 + /api 反向代理
-│   └── README.md                 # 前端说明
+│   ├── nginx.conf                # 三站点托管 + /shared + /api 反向代理
+│   └── README.md
 ├── backend/                      # 后端微服务
 │   ├── pom.xml                   # 聚合 POM，统一版本管理
-│   ├── foro-gateway/             # 网关：鉴权、路由、跨域
-│   │   └── src/main/java/com/foro/gateway/
-│   │       ├── filters/          # AuthGlobalFilter 全局鉴权
-│   │       ├── routers/          # DynamicRouteLoader 动态路由
-│   │       └── config/           # JWT / 白名单配置
-│   ├── item-service/             # 商品服务
+│   ├── foro-gateway/             # 网关：鉴权、动态路由
+│   ├── item-service/             # 商品与搜索服务（MySQL + Outbox + RabbitMQ + ES）
 │   ├── cart-service/             # 购物车服务
 │   ├── trade-service/            # 交易服务（延迟关单、支付回调）
 │   ├── pay-service/              # 支付服务
-│   ├── user-service/             # 用户服务
-│   ├── foro-api/                 # Feign 客户端 + DTO + 降级工厂
-│   └── foro-common/              # 统一响应、异常、拦截器、MyBatis/MQ 配置
+│   ├── user-service/             # 用户与收货地址服务
+│   ├── foro-api/                 # Feign 客户端 + DTO + 降级工厂 + 共享服务依赖
+│   ├── foro-common/              # 自动装配（MVC/MyBatis/MQ/Json/JWT）、异常、拦截器、工具类
+│   ├── nacos-config/             # Nacos 共享配置与网关路由表
+│   └── sql/                      # Seata undo_log 与商品搜索 Outbox 建表脚本
+├── deploy/                       # Docker Compose 辅助脚本与 nginx/中间件配置
+├── compose.yaml
 └── README.md
 ```
 
 ## 后续演进
 
-- [ ] 商品检索由 MySQL 多条件分页迁移到 Elasticsearch，支持分词与相关性排序
+- [x] 商品检索接入 Elasticsearch，支持分词、相关性排序、分类聚合和异步索引同步
 - [ ] 引入 Redis 缓存商品详情与购物车热点数据，降低数据库读压力
 - [ ] 支付服务对接真实渠道 SDK，补齐对账与退款流程
 - [ ] 补充链路追踪（Micrometer Tracing）与统一监控看板

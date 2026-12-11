@@ -1,242 +1,137 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>购物车 · 坊市 Foro · 唐长安西市好物精选</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" href="/shared/img/favicon.ico">
   <link rel="stylesheet" href="./css/shop.css">
 </head>
-
 <body>
 <div id="cartApp">
   <top></top>
-
   <header class="f-header">
     <div class="f-wrap">
-      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
+      <a class="f-logo" href="/"><img src="/shared/img/logo.svg" alt="坊市 Foro"></a>
       <form class="f-search" action="/search.html" method="get">
         <input type="text" name="key" placeholder="搜索商品、品牌、分类">
         <button type="submit">搜索</button>
       </form>
-      <nav class="f-header-nav">
-        <a href="/">首页</a>
-        <a href="/search.html">全部商品</a>
-      </nav>
+      <nav class="f-header-nav"><a href="/">首页</a><a href="/search.html">全部商品</a></nav>
       <a class="f-cart-link" href="/cart.html">我的购物车</a>
     </div>
   </header>
 
   <main class="f-wrap">
-    <div class="f-crumb">
-      <a href="/">首页</a><span>/</span><span>购物车</span>
-    </div>
-
-    <div class="f-page-head">
-      <h1>购物车</h1>
-      <span>共 {{ carts.length }} 件商品</span>
-    </div>
+    <div class="f-crumb"><a href="/">首页</a><span>/</span><span>购物车</span></div>
+    <div class="f-page-head"><h1>购物车</h1><span>共 {{ carts.length }} 件商品</span></div>
 
     <section class="f-cart">
-      <div class="f-cart-head">
-        <span></span>
-        <span>商品信息</span>
-        <span>单价</span>
-        <span>数量</span>
-        <span>小计</span>
-        <span>操作</span>
-      </div>
-
+      <div class="f-cart-head"><span></span><span>商品信息</span><span>单价</span><span>数量</span><span>小计</span><span>操作</span></div>
       <div class="f-cart-row" v-for="(c, i) in carts" :key="c.id">
-        <label class="f-check" style="margin: 0">
-          <input type="checkbox" v-model="selectedCarts" :value="c"
-                 :disabled="c.status !== 1 || c.stock <= c.num">
-        </label>
-
+        <label class="f-check" style="margin:0"><input type="checkbox" v-model="selectedCarts" :value="c" :disabled="c.status !== 1 || c.stock <= c.num"></label>
         <div class="f-cart-goods">
           <img :src="c.image" alt="">
-          <div style="min-width: 0">
+          <div style="min-width:0">
             <p class="f-cart-name" v-text="c.name"></p>
-            <div class="f-cart-spec">
-              <span v-for="(v, k) in JSON.parse(c.spec)" :key="k">{{ v }}</span>
-            </div>
+            <div class="f-cart-spec"><span v-for="(v, k) in JSON.parse(c.spec)" :key="k">{{ v }}</span></div>
           </div>
         </div>
-
         <div>
           <span class="f-cart-price">¥{{ util.formatPrice(c.newPrice || c.price) }}</span>
-          <span class="f-cart-warn" v-if="c.newPrice && c.newPrice < c.price">
-            比加入时便宜 ¥{{ util.formatPrice(c.price - c.newPrice) }}
-          </span>
+          <span class="f-cart-warn" v-if="c.newPrice && c.newPrice < c.price">比加入时便宜 ¥{{ util.formatPrice(c.price - c.newPrice) }}</span>
         </div>
-
         <div>
           <div class="f-qty">
-            <a href="javascript:void(0)" @click="decrement(c)">−</a>
+            <a href="javascript:void(0)" @click="changeNum(c, -1)">−</a>
             <input type="text" v-model="c.num" :disabled="c.num > c.stock" @blur="watchNum(c)">
-            <a href="javascript:void(0)" @click="increment(c)">+</a>
+            <a href="javascript:void(0)" @click="changeNum(c, 1)">+</a>
           </div>
           <span class="f-cart-warn" v-if="c.num > c.stock">库存不足</span>
         </div>
-
         <div class="f-cart-sum">¥{{ util.formatPrice((c.newPrice || c.price) * c.num) }}</div>
-
         <div class="f-cart-links">
           <a href="#" @click.prevent="deleteCart(i)">删除</a>
           <a href="javascript:void(0)">移入关注</a>
           <span class="f-cart-warn" v-if="c.status !== 1">商品已下架</span>
         </div>
       </div>
-
-      <div class="f-empty" v-if="carts.length === 0">购物车还是空的，去逛逛吧</div>
+      <div class="f-empty" v-if="!carts.length">购物车还是空的，去逛逛吧</div>
     </section>
 
     <div class="f-cart-foot">
-      <label class="f-check">
-        <input type="checkbox" v-model="selectAll">
-        <span>全选</span>
-      </label>
-      <div class="f-total">
-        已选 <b style="font-size: 15px">{{ selectedCarts.length }}</b> 件，合计 <b>¥{{ util.formatPrice(totalPrice) }}</b>
-      </div>
+      <label class="f-check"><input type="checkbox" v-model="selectAll"><span>全选</span></label>
+      <div class="f-total">已选 <b style="font-size:15px">{{ selectedCarts.length }}</b> 件，合计 <b>¥{{ util.formatPrice(totalPrice) }}</b></div>
       <button class="f-checkout" @click="toOrderInfo">去结算</button>
     </div>
   </main>
-
-  <footer class="f-footer">
-    <div class="f-wrap">
-      <span>坊市 Foro · 唐长安西市</span>
-      <span>本页面为课程演示项目</span>
-    </div>
-  </footer>
+  <portal-footer></portal-footer>
 </div>
 
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
-<script type="text/javascript">
-  const cartVm = new Vue({
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-unwrap="1"></script>
+<script src="./js/shell.js"></script>
+<script>
+  new Vue({
     el: "#cartApp",
-    data: {
-      util,
-      carts: [],
-      user: null,
-      selectedCarts: [],
-      enableCarts: [],
-      selectAll: true
-    },
-    async created() {
+    data: { util, carts: [], selectedCarts: [], enableCarts: [], selectAll: true },
+    created() {
       util.store.set("return-url", location.href);
-      if (!util.isLogin()) {
-        // 未登录时自动以游客身份允许预览购物车
-        util.store.set("user-info", { id: 1, username: "长安贵客", balance: 100000 });
-      }
-      this.user = util.store.get("user-info");
+      if (!util.isLogin()) util.store.set("user-info", { id: 1, username: "长安贵客", balance: 100000 });
       this.loadCarts();
     },
     methods: {
       loadCarts() {
-        this.handleLoginCarts();
-      },
-      handleLoginCarts() {
         axios.get("/carts").then(resp => {
-          if (!resp || resp.length <= 0) {
+          if (!resp || !resp.length) {
             this.carts = [];
             alert("你的购物车是空的，赶紧去买点东西吧！");
-            window.location.href = "/search.html";
-          } else {
-            this.carts = resp;
-            this.refreshSelectedCarts();
+            return (location.href = "/search.html");
           }
-        }).catch(e => {
-          console.log(e);
-          // 后端未启动时的演示购物车数据
-          this.carts = [
-            { id: 1, name: "皮质手提包 通勤大容量 带零钱包", price: 39900, num: 1, stock: 10, status: 1, image: "./img/like_01.png", spec: "{\"颜色\": \"经典黑\"}" },
-            { id: 2, name: "大功率负离子吹风机 速干护发", price: 25900, num: 2, stock: 8, status: 1, image: "./img/like3.png", spec: "{\"功率\": \"2200W\"}" },
-            { id: 3, name: "男士电动剃须刀 三刀头 全身水洗", price: 29900, num: 1, stock: 15, status: 1, image: "./img/like1.png", spec: "{\"版本\": \"尊享礼盒装\"}" }
-          ];
-          this.refreshSelectedCarts();
-        })
-      },
-      increment(c) {
-        if (c.num >= c.stock) {
-          alert("超出库存上限");
-          return;
-        }
-        axios.put("/carts", {
-          id: c.id,
-          num: c.num + 1
-        }).then(() => {
-          this.handleLoginCarts();
+          this.carts = resp;
+          this.refreshSelected();
         }).catch(() => {
-          alert("服务器忙");
-        })
+          this.carts = [
+            { id: 1, name: "皮质手提包 通勤大容量 带零钱包", price: 39900, num: 1, stock: 10, status: 1, image: "./img/like_01.png", spec: '{"颜色": "经典黑"}' },
+            { id: 2, name: "大功率负离子吹风机 速干护发", price: 25900, num: 2, stock: 8, status: 1, image: "./img/like3.png", spec: '{"功率": "2200W"}' },
+            { id: 3, name: "男士电动剃须刀 三刀头 全身水洗", price: 29900, num: 1, stock: 15, status: 1, image: "./img/like1.png", spec: '{"版本": "尊享礼盒装"}' }
+          ];
+          this.refreshSelected();
+        });
       },
-      decrement(c) {
-        if (c.num <= 1) return;
-        axios.put("/carts", {
-          id: c.id,
-          num: c.num - 1
-        }).then(() => this.handleLoginCarts())
-          .catch(() => {
-            alert("服务器忙");
-          })
+      changeNum(c, delta) {
+        if (delta > 0 && c.num >= c.stock) return alert("超出库存上限");
+        if (delta < 0 && c.num <= 1) return;
+        axios.put("/carts", { id: c.id, num: c.num + delta })
+          .then(() => this.loadCarts()).catch(() => alert("服务器忙"));
       },
       deleteCart(i) {
-        const id = this.carts[i].id;
-        axios.delete("/carts/" + id)
-          .then(() => this.handleLoginCarts())
-          .catch(() => {
-            alert("服务器忙");
-          });
+        axios.delete("/carts/" + this.carts[i].id)
+          .then(() => this.loadCarts()).catch(() => alert("服务器忙"));
       },
       toOrderInfo() {
-        if (!this.selectedCarts || this.selectedCarts.length < 1) {
-          alert("至少要选中一件商品！");
-          return;
-        }
+        if (!this.selectedCarts.length) return alert("至少要选中一件商品！");
         util.store.set("selectedCarts", this.selectedCarts);
-        window.location.href = "/order-confirm.html"
+        location.href = "/order-confirm.html";
       },
-      watchNum(c) {
-        if (c.num > c.stock) {
-          c.num = c.stock;
-          alert("超出库存上限");
-        }
-      },
-      refreshSelectedCarts() {
-        this.selectedCarts = this.carts.filter(c => c.status === 1 && c.stock >= c.num);
-        this.enableCarts = this.selectedCarts;
-      }
+      watchNum(c) { if (c.num > c.stock) { c.num = c.stock; alert("超出库存上限"); } },
+      refreshSelected() { this.selectedCarts = this.enableCarts = this.carts.filter(c => c.status === 1 && c.stock >= c.num); }
     },
     watch: {
-      selectAll(val, oldVal) {
-        if (val) {
-          this.selectedCarts = this.enableCarts;
-        } else if (this.selectedCarts.length === this.enableCarts.length) {
-          this.selectedCarts = [];
-        }
+      selectAll(val) {
+        if (val) this.selectedCarts = this.enableCarts;
+        else if (this.selectedCarts.length === this.enableCarts.length) this.selectedCarts = [];
       },
       selectedCarts: {
         deep: true,
-        handler(val) {
-          if (val.length === this.enableCarts.length && !this.selectAll) this.selectAll = true;
-          if (val.length !== this.enableCarts.length && this.selectAll) this.selectAll = false;
-        }
+        handler(val) { this.selectAll = val.length === this.enableCarts.length; }
       }
     },
     computed: {
-      totalPrice() {
-        return this.selectedCarts.map(c => c.num * (c.newPrice || c.price)).reduce((v1, v2) => v1 + v2, 0);
-      }
+      totalPrice() { return this.selectedCarts.reduce((s, c) => s + c.num * (c.newPrice || c.price), 0); }
     }
-  })
+  });
 </script>
-
 </body>
-
 </html>

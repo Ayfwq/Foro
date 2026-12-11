@@ -1,31 +1,17 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>收银台 · 坊市 Foro · 唐长安西市好物精选</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" href="/shared/img/favicon.ico">
   <link rel="stylesheet" href="./css/shop.css">
   <link rel="stylesheet" href="./css/checkout.css">
 </head>
-
 <body>
 <div id="payApp">
   <top></top>
-
-  <header class="c-head">
-    <div class="f-wrap">
-      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
-      <span class="c-head-title">收银台</span>
-      <div class="c-steps">
-        <span class="c-step"><i>1</i>确认订单</span>
-        <span class="c-step is-on"><i>2</i>付款</span>
-        <span class="c-step"><i>3</i>完成</span>
-      </div>
-    </div>
-  </header>
+  <checkout-header title="收银台" :step="2"></checkout-header>
 
   <main class="f-wrap">
     <section class="c-panel">
@@ -33,36 +19,21 @@
         <div class="c-pay-ok">✓</div>
         <div>
           <h3>订单提交成功</h3>
-          <p>
-            订单号 {{ order.id }}，请在
-            <b v-if="remainTime">{{ remainTime }}</b>
-            <b v-else>30 分钟</b>
-            内完成付款，超时订单将自动取消。
-          </p>
+          <p>订单号 {{ order.id }}，请在 <b v-if="remainTime">{{ remainTime }}</b><b v-else>30 分钟</b> 内完成付款，超时订单将自动取消。</p>
         </div>
-        <div class="c-pay-amount">
-          应付金额
-          <b>¥{{ util.formatPrice(order.totalFee) }}</b>
-        </div>
+        <div class="c-pay-amount">应付金额<b>¥{{ util.formatPrice(order.totalFee) }}</b></div>
       </div>
 
       <div class="c-tabs">
-        <label class="c-tab" v-for="(p, i) in paymentTypes" :key="i"
-               :class="{ 'is-on': tab === i + 1 }">
-          <input type="radio" name="pay-tab" v-model="tab" :value="i + 1" hidden
-                 @change="createPayOrder(order.id)">
+        <label class="c-tab" v-for="(p, i) in paymentTypes" :key="i" :class="{ 'is-on': tab === i + 1 }">
+          <input type="radio" name="pay-tab" v-model="tab" :value="i + 1" hidden @change="createPayOrder(order.id)">
           {{ p.label }}支付
         </label>
       </div>
 
-      <!-- 扫码支付 -->
       <div class="c-tab-bd" v-if="tab === 1 || tab === 2">
         <div class="c-qr-wrap">
-          <div class="c-qr-box">
-            <div id="qrImage" style="width:100%;height:100%">
-              <img src="./img/erweima.png" alt="">
-            </div>
-          </div>
+          <div class="c-qr-box"><div id="qrImage" style="width:100%;height:100%"><img src="./img/erweima.png" alt=""></div></div>
           <div class="c-qr-tip">
             <h4>请使用{{ paymentTypes[tab - 1].label }}扫一扫</h4>
             <p>扫描左侧二维码完成支付<br>支付完成后页面会自动跳转，请勿关闭</p>
@@ -71,16 +42,13 @@
         </div>
       </div>
 
-      <!-- 余额支付 -->
       <div class="c-tab-bd" v-if="tab === 3">
         <div class="c-balance">
           <label for="payPassword">支付密码</label>
           <input id="payPassword" type="password" v-model="password" placeholder="请输入支付密码" autocomplete="off">
           <button class="f-checkout" @click="payByBalance">确认支付</button>
         </div>
-        <p style="margin-top:14px;font-size:12px;color:var(--ink3)">
-          余额支付将从账户余额中直接扣减，支付成功后订单立即进入发货流程；如余额不足请改用扫码支付。
-        </p>
+        <p style="margin-top:14px;font-size:12px;color:var(--ink3)">余额支付将从账户余额中直接扣减，支付成功后订单立即进入发货流程；如余额不足请改用扫码支付。</p>
       </div>
     </section>
 
@@ -91,181 +59,78 @@
         <span v-if="remainTime">剩余支付时间 <b>{{ remainTime }}</b></span>
       </div>
       <div class="c-bar-total">应付金额 <b>¥{{ util.formatPrice(order.totalFee) }}</b></div>
-      <a class="f-checkout" href="/cart.html"
-         style="display:inline-flex;align-items:center;text-decoration:none">返回购物车</a>
+      <a class="f-checkout" href="/cart.html" style="display:inline-flex;align-items:center;text-decoration:none">返回购物车</a>
     </div>
   </main>
-
-  <footer class="f-footer">
-    <div class="f-wrap">
-      <span>坊市 Foro · 唐长安西市</span>
-      <span>本页面为课程演示项目</span>
-    </div>
-  </footer>
+  <portal-footer></portal-footer>
 </div>
 
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-unwrap="1"></script>
+<script src="./js/shell.js"></script>
 <script src="./js/qrcode.min.js"></script>
 <script>
-  let app = new Vue({
+  new Vue({
     el: "#payApp",
-    data() {
-      return {
-        util, // 工具类
-        order: { id: "", totalFee: 0, paymentType: 3 }, // 订单信息
-        paymentTypes: [{ value: "aliPay", label: "支付宝" }, { value: "wxPay", label: "微信" }, { value: "balance", label: "余额" }], // 支付方式
-        tab: 3, // 标签页
-        password: "", // 支付密码
-        remainTime: "",
-        user: null,
-        payOrderNo: "", // 支付单号
-      }
+    data: {
+      util, order: { id: "", totalFee: 0, paymentType: 3 },
+      paymentTypes: [{ value: "aliPay", label: "支付宝" }, { value: "wxPay", label: "微信" }, { value: "balance", label: "余额" }],
+      tab: 3, password: "", remainTime: "", payOrderNo: ""
     },
     created() {
       util.store.set("return-url", location.href);
-      this.user = util.store.get("user-info");
-      // 查询订单
-      axios.get("/orders/" + util.getUrlParam("id"))
-        .then(resp => {
-          // 查询到订单了
-          this.order = resp;
-          this.tab = this.order.paymentType || 3;
-          // 创建支付单
-          this.createPayOrder(this.order.id);
-          // 设置倒计时
-          const deadLine = new Date(this.order.createTime).getTime() + 1800000;
-          const tid = setInterval(() => {
-            const remainTime = deadLine - new Date().getTime();
-            if (remainTime <= 0) {
-              clearInterval(tid);
-              this.remainTime = "";
-              return;
-            }
-            this.remainTime = Math.floor(remainTime / 60000) + "分" + Math.floor((remainTime % 60000) / 1000) + "秒";
-          }, 1000);
-          setTimeout(() => {
-            // 清除倒计时
-            clearInterval(tid)
-            // 跳转到失败页
-            alert("支付超时！");
-          }, Math.max(deadLine - new Date().getTime(), 0))
-        })
-        .catch(err => console.log(err));
+      axios.get("/orders/" + util.getUrlParam("id")).then(resp => {
+        this.order = resp;
+        this.tab = resp.paymentType || 3;
+        this.createPayOrder(resp.id);
+        const deadLine = new Date(resp.createTime).getTime() + 1800000;
+        const tid = setInterval(() => {
+          const left = deadLine - Date.now();
+          if (left <= 0) { clearInterval(tid); return (this.remainTime = ""); }
+          this.remainTime = `${Math.floor(left / 60000)}分${Math.floor((left % 60000) / 1000)}秒`;
+        }, 1000);
+        setTimeout(() => { clearInterval(tid); alert("支付超时！"); }, Math.max(deadLine - Date.now(), 0));
+      }).catch(console.log);
     },
-    watch: {
-      tab(val) {
-        // 切换支付方式后清空上一笔支付单号，由输入框 change 事件重建支付单
-        this.payOrderNo = "";
-      }
-    },
+    watch: { tab() { this.payOrderNo = ""; } },
     methods: {
       createPayOrder(id) {
         if (!id) return;
-        axios.post("/pay-orders",
-          {
-            bizOrderNo: id,
-            amount: this.order.totalFee,
-            payType: this.tab === 3 ? 5 : 4,
-            orderInfo: "坊市 Foro商品",
-            payChannelCode: this.paymentTypes[this.tab - 1].value
-          },
-          {
-            transformResponse: data => data
+        axios.post("/pay-orders", {
+          bizOrderNo: id, amount: this.order.totalFee, payType: this.tab === 3 ? 5 : 4,
+          orderInfo: "坊市 Foro商品", payChannelCode: this.paymentTypes[this.tab - 1].value
+        }, { transformResponse: d => d }).then(resp => {
+          if (this.tab === 3) return (this.payOrderNo = resp);
+          const box = document.getElementById("qrImage");
+          if (box) {
+            box.innerHTML = "";
+            new QRCode(box, { text: resp, width: 172, height: 172, colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
           }
-        ).then(resp => {
-            // 判断支付方式
-            if (this.tab === 3) {
-              // 余额支付，保存交易单号即可
-              this.payOrderNo = resp;
-              return;
-            }
-            // 扫描支付，生成二维码
-            const box = document.getElementById("qrImage");
-            if (box) {
-              box.innerHTML = "";
-              new QRCode(box, {
-                text: resp,
-                width: 172,
-                height: 172,
-                colorDark: "#0f172a",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
-              });
-            }
-            // 开启定时任务，查询付款状态
-            const taskId = setInterval(() => {
-              this.queryOrderStatus(taskId);
-            }, 3000);
-            // 同时设置一个定时任务，5分钟后，去微信主动查询支付结果，如果依然失败，终止查询，认为付款失败
-            setTimeout(() => {
-              // 清除之前的定时任务
-              clearInterval(taskId);
-              // 主动查询支付状态
-              this.queryPayStatus();
-            }, 300000)
-          })
-          .catch(err => console.log(err));
+          const tid = setInterval(() => this.queryOrderStatus(tid), 3000);
+          setTimeout(() => { clearInterval(tid); this.queryPayStatus(); }, 300000);
+        }).catch(console.log);
       },
-      queryOrderStatus(taskId) {
-        axios.get("/order/status/" + this.order.id)
-          .then(resp => {
-            let i = resp;
-            if (i === 5) {
-              // 付款失败
-              clearInterval(taskId);
-              // 跳转到付款失败页
-              alert("支付失败，请重试！")
-            } else if (i !== 1) {
-              // 付款成功
-              clearInterval(taskId);
-              // 跳转到付款成功页
-              location.href = "/paysuccess.html?orderId=" + this.order.id;
-            }
-          }).catch((e) => {
-          alert("支付状态查询失败，请刷新页面重试。");
-          clearInterval(taskId);
-        })
+      queryOrderStatus(tid) {
+        axios.get("/order/status/" + this.order.id).then(status => {
+          if (status === 5) { clearInterval(tid); alert("支付失败，请重试！"); }
+          else if (status !== 1) { clearInterval(tid); location.href = "/paysuccess.html?orderId=" + this.order.id; }
+        }).catch(() => { alert("支付状态查询失败，请刷新页面重试。"); clearInterval(tid); });
       },
       queryPayStatus() {
-        axios.get("/pay/status/" + this.order.id)
-          .then(resp => {
-            // resp是返回的状态，1代表未支付、2代表已支付、3代表支付失败、4正在支付
-            if (resp !== 2) {
-              // 未支付或者支付失败，跳转到失败页
-              alert("支付失败，请重试！")
-            }
-            // 已经支付，跳转到支付成功页面
-            location.href = "/paysuccess.html?orderId=" + this.order.id;
-          })
-          .catch(err => {
-            console.log(err)
-            alert("支付失败，请重试！")
-          })
+        axios.get("/pay/status/" + this.order.id).then(status => {
+          if (status !== 2) alert("支付失败，请重试！");
+          location.href = "/paysuccess.html?orderId=" + this.order.id;
+        }).catch(() => alert("支付失败，请重试！"));
       },
       payByBalance() {
-        if (!this.payOrderNo) {
-          alert("交易单号为空")
-          return;
-        }
-        axios.post("/pay-orders/" + this.payOrderNo,
-          { id: this.payOrderNo, pw: this.password }, {
-            transformResponse: data => data
-          })
-          .then(() => {
-            // 已经支付，跳转到支付成功页面
-            location.href = "/paysuccess.html?orderId=" + this.order.id;
-          })
-          .catch(err => {
-            console.log(err)
-            alert("支付失败，请重试！")
-          })
+        if (!this.payOrderNo) return alert("交易单号为空");
+        axios.post("/pay-orders/" + this.payOrderNo, { id: this.payOrderNo, pw: this.password }, { transformResponse: d => d })
+          .then(() => (location.href = "/paysuccess.html?orderId=" + this.order.id))
+          .catch(() => alert("支付失败，请重试！"));
       }
     }
   });
 </script>
 </body>
-
 </html>

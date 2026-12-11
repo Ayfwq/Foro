@@ -1,114 +1,61 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>支付成功 · 坊市 Foro · 唐长安西市好物精选</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" href="/shared/img/favicon.ico">
   <link rel="stylesheet" href="./css/shop.css">
   <link rel="stylesheet" href="./css/checkout.css">
 </head>
-
 <body>
 <div id="app">
   <top></top>
-
-  <header class="c-head">
-    <div class="f-wrap">
-      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
-      <span class="c-head-title">支付结果</span>
-      <div class="c-steps">
-        <span class="c-step"><i>1</i>确认订单</span>
-        <span class="c-step"><i>2</i>付款</span>
-        <span class="c-step is-on"><i>3</i>完成</span>
-      </div>
-    </div>
-  </header>
+  <checkout-header title="支付结果" :step="3"></checkout-header>
 
   <main class="f-wrap">
     <section class="c-result">
       <div class="c-result-ico">✓</div>
       <h2>支付成功</h2>
       <p class="c-result-sub">我们已收到您的付款，仓库正在安排出库</p>
-
       <div class="c-result-list">
-        <div>
-          <span>订单号</span>
-          <b>{{ order.id || "—" }}</b>
-        </div>
-        <div>
-          <span>支付方式</span>
-          <b>{{ paymentTypes[order.paymentType - 1] || "—" }}</b>
-        </div>
-        <div>
-          <span>支付金额</span>
-          <b class="c-sum">¥{{ util.formatPrice(order.totalFee) }}</b>
-        </div>
-        <div>
-          <span>预计送达</span>
-          <b>{{ sendDate || "—" }}</b>
-        </div>
+        <div><span>订单号</span><b>{{ order.id || "—" }}</b></div>
+        <div><span>支付方式</span><b>{{ paymentTypes[order.paymentType - 1] || "—" }}</b></div>
+        <div><span>支付金额</span><b class="c-sum">¥{{ util.formatPrice(order.totalFee) }}</b></div>
+        <div><span>预计送达</span><b>{{ sendDate || "—" }}</b></div>
       </div>
-
       <div class="c-result-btns">
         <a class="solid" href="/cart.html">查看订单</a>
         <a class="plain" href="/index.html">继续购物</a>
       </div>
     </section>
   </main>
-
-  <footer class="f-footer">
-    <div class="f-wrap">
-      <span>坊市 Foro · 唐长安西市</span>
-      <span>本页面为课程演示项目</span>
-    </div>
-  </footer>
+  <portal-footer></portal-footer>
 </div>
 
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-unwrap="1"></script>
+<script src="./js/shell.js"></script>
 <script>
-  let app = new Vue({
+  new Vue({
     el: "#app",
-    data() {
-      return {
-        order: {}, // 订单信息
-        paymentTypes: ["支付宝支付", "微信支付", "扣减余额"],
-        util,
-        user: null,
-      }
-    },
+    data: { order: {}, paymentTypes: ["支付宝支付", "微信支付", "扣减余额"], util },
     created() {
       util.store.set("return-url", location.href);
-      // 查询用户
-      this.user = util.store.get("user-info");
-      if (!this.user) {
-        location.href = "/login.html";
-        return;
-      }
-      // 根据订单id查询订单
+      if (!util.getUser()) return (location.href = "/login.html");
       axios.get("/orders/" + util.getUrlParam("orderId"))
-        .then(resp => {
-          // 查询到订单了
-          this.order = resp;
-        })
-        .catch(err => console.log(err));
+        .then(resp => (this.order = resp))
+        .catch(console.log);
     },
     computed: {
       sendDate() {
-        if (!this.order.createTime) {
-          return "";
-        }
-        let d = new Date(this.order.createTime);
-        return d.getFullYear() + " 年 " + (d.getMonth() + 1) + " 月 " + (d.getDate() + 3) + " 日";
+        if (!this.order.createTime) return "";
+        const d = new Date(this.order.createTime);
+        return `${d.getFullYear()} 年 ${d.getMonth() + 1} 月 ${d.getDate() + 3} 日`;
       }
     }
   });
 </script>
 </body>
-
 </html>

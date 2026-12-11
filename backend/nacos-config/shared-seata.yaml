@@ -1,5 +1,5 @@
 seata:
-  # 没有部署 Seata Server 时设为 false，@GlobalTransactional 退化为本地事务
+  # Compose 启动 Seata Server，并通过环境变量向客户端提供连接地址
   enabled: ${SEATA_ENABLED:true}
   application-id: ${spring.application.name}
   tx-service-group: foro-tx-group

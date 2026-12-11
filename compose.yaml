@@ -1,5 +1,8 @@
 name: foro
 
+x-maven-build-args: &maven-build-args
+  MAVEN_MIRROR_URL: ${FORO_MAVEN_MIRROR_URL:-}
+
 x-java: &java
   volumes:
     - &app-logs app-logs:/app/logs
@@ -15,8 +18,9 @@ x-business-env: &business-env
   FORO_DB_HOST: mysql
   FORO_DB_UN: foro
   FORO_DB_PW: ${FORO_DB_PW:?Run deploy/prepare-local.ps1 first}
-  SEATA_ENABLED: "false"
-  JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+  SEATA_ENABLED: "true"
+  SEATA_ADDR: seata:8091
+  JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m --add-opens=java.base/java.lang=ALL-UNNAMED
 
 x-mq-env: &mq-env
   RABBITMQ_HOST: rabbitmq
@@ -37,6 +41,8 @@ x-keystore: &keystore
     create_host_path: false
 
 x-business-deps: &business-deps
+  seata:
+    condition: service_healthy
   mysql:
     condition: service_healthy
   nacos-init:
@@ -73,7 +79,23 @@ services:
       interval: 5s
       timeout: 4s
       retries: 25
-      start_period: 60s
+      start_period: 120s
+
+  seata:
+    image: seataio/seata-server:1.5.2
+    environment:
+      STORE_MODE: file
+    ports:
+      - "127.0.0.1:7099:7091"
+      - "127.0.0.1:8091:8091"
+    volumes:
+      - seata-data:/seata-server/sessionStore
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8091"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 30s
 
   nacos:
     image: nacos/nacos-server:v2.5.1
@@ -115,19 +137,51 @@ services:
       interval: 5s
       timeout: 5s
       retries: 18
-      start_period: 20s
+      start_period: 120s
+
+  mysql-search-init:
+    image: mysql:8.4
+    entrypoint: ["/bin/sh", "-ec", "exec mysql --protocol=TCP -hmysql -uroot < /search.sql"]
+    environment:
+      MYSQL_PWD: ${MYSQL_ROOT_PASSWORD:?Run deploy/prepare-local.ps1 first}
+    volumes:
+      - ./backend/sql/01-item-search.sql:/search.sql:ro
+    depends_on:
+      mysql: { condition: service_healthy }
+
+  elasticsearch:
+    build:
+      context: ./deploy/elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s' >/dev/null"]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+      start_period: 90s
 
   item-service:
     <<: *java
-    build: { context: ., args: { MODULE: item-service } }
+    build: { context: ., args: { <<: *maven-build-args, MODULE: item-service } }
     environment:
-      <<: *business-env
+      <<: [*business-env, *mq-env]
       APP_PORT: "8081"
-    depends_on: *business-deps
+      FORO_SEARCH_ENABLED: "true"
+      FORO_SEARCH_URL: http://elasticsearch:9200
+      FORO_SEARCH_READ_ELASTICSEARCH: ${FORO_SEARCH_READ_ELASTICSEARCH:-true}
+    depends_on:
+      <<: *mq-deps
+      mysql-search-init: { condition: service_completed_successfully }
+      elasticsearch: { condition: service_healthy }
 
   cart-service:
     <<: *java
-    build: { context: ., args: { MODULE: cart-service } }
+    build: { context: ., args: { <<: *maven-build-args, MODULE: cart-service } }
     environment:
       <<: *business-env
       APP_PORT: "8082"
@@ -135,7 +189,7 @@ services:
 
   trade-service:
     <<: *java
-    build: { context: ., args: { MODULE: trade-service } }
+    build: { context: ., args: { <<: *maven-build-args, MODULE: trade-service } }
     environment:
       <<: [*business-env, *mq-env]
       APP_PORT: "8083"
@@ -143,7 +197,7 @@ services:
 
   pay-service:
     <<: *java
-    build: { context: ., args: { MODULE: pay-service } }
+    build: { context: ., args: { <<: *maven-build-args, MODULE: pay-service } }
     environment:
       <<: [*business-env, *mq-env]
       APP_PORT: "8084"
@@ -151,7 +205,7 @@ services:
 
   user-service:
     <<: *java
-    build: { context: ., args: { MODULE: user-service } }
+    build: { context: ., args: { <<: *maven-build-args, MODULE: user-service } }
     environment:
       <<: [*business-env, *jwt-env]
       APP_PORT: "8085"
@@ -160,7 +214,7 @@ services:
 
   foro-gateway:
     <<: *java
-    build: { context: ., args: { MODULE: foro-gateway } }
+    build: { context: ., args: { <<: *maven-build-args, MODULE: foro-gateway } }
     environment:
       <<: *jwt-env
       NACOS_SERVER_ADDR: nacos:8848
@@ -191,6 +245,8 @@ services:
 
 volumes:
   mysql-data:
+  seata-data:
   nacos-data:
   rabbitmq-data:
+  elasticsearch-data:
   app-logs:

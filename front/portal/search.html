@@ -1,51 +1,32 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>搜索商品 · 坊市 Foro · 唐长安西市好物精选</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" href="/shared/img/favicon.ico">
   <link rel="stylesheet" href="./css/shop.css">
 </head>
-
 <body>
 <div id="app">
   <top></top>
-
   <header class="f-header">
     <div class="f-wrap">
-      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
-
-      <div class="f-search-wrap" @click.stop>
+      <a class="f-logo" href="/"><img src="/shared/img/logo.svg" alt="坊市 Foro"></a>
+      <div class="f-search-wrap">
         <div class="f-search">
-          <input v-model="params.key" type="text" placeholder="搜索商品、品牌、分类"
-                 @focus="showOps = true" @keyup="handleKeyUp($event)">
+          <input v-model="params.key" type="text" placeholder="搜索商品名称" @keyup.enter="handleSearch">
           <button @click="handleSearch">搜索</button>
         </div>
-        <div class="f-ac" v-show="showOps && ops.length > 0">
-          <div class="f-ac-item" v-for="(item, i) in ops" :key="i"
-               :class="{ 'is-hover': opsIndex === i }"
-               @mouseover="opsIndex = i" @click="handleSearch">{{ item }}</div>
-        </div>
       </div>
-
-      <nav class="f-header-nav">
-        <a href="/">首页</a>
-        <a href="/search.html">全部商品</a>
-      </nav>
-
+      <nav class="f-header-nav"><a href="/">首页</a><a href="/search.html">全部商品</a></nav>
       <a class="f-cart-link" href="/cart.html">我的购物车</a>
     </div>
   </header>
 
-  <main class="f-wrap" @click="showOps = false">
-    <div class="f-crumb">
-      <a href="/">首页</a><span>/</span><span>搜索结果</span>
-    </div>
-
-    <div class="f-selected" v-if="Object.keys(params.filters).length > 0">
+  <main class="f-wrap">
+    <div class="f-crumb"><a href="/">首页</a><span>/</span><span>搜索结果</span></div>
+    <div class="f-selected" v-if="Object.keys(params.filters).length">
       <span>已选</span>
       <span class="f-tag" v-for="(v, k) in params.filters" :key="k" @click="deleteFilter(k)">
         {{ filterNames[k] }}：<b>{{ v.label || v }}</b><span>×</span>
@@ -56,38 +37,29 @@
       <div class="f-filter-row" v-for="(vals, key) in remainFilter" :key="key">
         <div class="f-filter-key">{{ filterNames[key] }}</div>
         <div class="f-filter-vals">
-          <span class="f-chip" v-for="(o, j) in vals" :key="j"
-                :class="{ 'is-active': params.filters[key] === o }"
-                @click="clickFilter(key, o)">{{ o }}</span>
+          <span class="f-chip" v-for="(o, j) in vals" :key="j" :class="{ 'is-active': params.filters[key] === o }" @click="clickFilter(key, o)">{{ o }}</span>
         </div>
       </div>
       <div class="f-filter-row">
         <div class="f-filter-key">价格</div>
         <div class="f-filter-vals">
-          <span class="f-chip" v-for="(p, j) in prices" :key="j"
-                @click="clickFilter('price', p)">{{ p.label }}</span>
+          <span class="f-chip" v-for="(p, j) in prices" :key="j" @click="clickFilter('price', p)">{{ p.label }}</span>
         </div>
       </div>
     </section>
 
     <div class="f-sortbar">
       <div class="f-sort-tabs">
-        <span class="f-sort-tab" v-for="(item, i) in sortItems" :key="i"
-              :class="{ 'is-active': selectedSortItem === i }"
-              @click="handleSort(i)">
-          {{ item.text }}
-          <template v-if="item.key">
-            <span v-show="!item.desc">↑</span>
-            <span v-show="item.desc">↓</span>
-          </template>
+        <span class="f-sort-tab" v-for="(item, i) in sortItems" :key="i" :class="{ 'is-active': selectedSortItem === i }" @click="handleSort(i)">
+          {{ item.text }}<template v-if="item.key"><span v-show="!item.desc">↑</span><span v-show="item.desc">↓</span></template>
         </span>
       </div>
       <div class="f-sort-meta">
         <span>共 <i>{{ total }}</i> 件商品</span>
         <span><i>{{ params.pageNo }}</i> / {{ totalPage || 1 }}</span>
         <div class="f-pager">
-          <button @click="prePage" :disabled="params.pageNo <= 1">‹</button>
-          <button @click="nextPage" :disabled="params.pageNo >= totalPage">›</button>
+          <button @click="params.pageNo > 1 && params.pageNo--" :disabled="params.pageNo <= 1">‹</button>
+          <button @click="params.pageNo < totalPage && params.pageNo++" :disabled="params.pageNo >= totalPage">›</button>
         </div>
       </div>
     </div>
@@ -95,19 +67,12 @@
     <div class="f-grid">
       <article class="f-card" v-for="item in items" :key="item.id">
         <div class="f-card-media" @click="toOrderConfirm(item.id)">
-          <img :src="item.image" alt="">
-          <span class="f-badge" v-if="item.isAD">推广</span>
+          <img :src="item.image" alt=""><span class="f-badge" v-if="item.isAD">推广</span>
         </div>
         <div class="f-card-body">
-          <div class="f-card-price">
-            <span class="f-cur">¥</span>
-            <span class="f-num" v-text="util.formatPrice(item.price)"></span>
-          </div>
-          <h3 class="f-card-title" v-html="item.name" @click="toOrderConfirm(item.id)"></h3>
-          <div class="f-card-meta">
-            <span><i v-text="comment(item.commentCount)"></i> 条评价</span>
-            <span>已售 <i v-text="comment(item.sold)"></i></span>
-          </div>
+          <div class="f-card-price"><span class="f-cur">¥</span><span class="f-num" v-text="util.formatPrice(item.price)"></span></div>
+          <h3 class="f-card-title" v-text="item.name" @click="toOrderConfirm(item.id)"></h3>
+          <div class="f-card-meta"><span><i v-text="short(item.commentCount)"></i> 条评价</span><span>已售 <i v-text="short(item.sold)"></i></span></div>
           <div class="f-card-actions">
             <button class="f-btn f-btn-ghost" @click="add2Cart(item)">加入购物车</button>
             <button class="f-btn f-btn-primary" @click="toOrderConfirm(item.id)">立即购买</button>
@@ -115,315 +80,104 @@
         </div>
       </article>
     </div>
-
-    <div class="f-empty" v-if="items.length === 0">
-      没有找到相关商品，换个关键词试试
-    </div>
+    <div class="f-empty" v-if="!items.length">{{ searchError || '没有找到相关商品，换个关键词试试' }}</div>
   </main>
-
-  <footer class="f-footer">
-    <div class="f-wrap">
-      <span>坊市 Foro · 唐长安西市</span>
-      <span>本页面为课程演示项目</span>
-    </div>
-  </footer>
+  <portal-footer></portal-footer>
 </div>
 
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="js/common.js"></script>
-<script src="js/top.js"></script>
-
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-unwrap="1"></script>
+<script src="./js/shell.js"></script>
 <script>
-  let app = new Vue({
+  new Vue({
     el: "#app",
     data: {
-      isTest: false,
-      filterNames: {
-        category: "分类",
-        brand: "品牌",
-        price: "价格",
-      },
+      searchError: "", searchRequestId: 0, filterRequestId: 0,
+      filterNames: { category: "分类", brand: "品牌", price: "价格" },
       prices: [
-        {value: '0-100', label: '100以下'},
-        {value: '100-299', label: '100~299元'},
-        {value: '300-599', label: '300~599元'},
-        {value: '600-899', label: '600~899元'},
-        {value: '900-1599', label: '900~1599元'},
-        {value: '1600-0', label: '1600以上元'},
+        { value: "0-99", label: "100元以下" }, { value: "100-299", label: "100~299元" },
+        { value: "300-599", label: "300~599元" }, { value: "600-899", label: "600~899元" },
+        { value: "900-1599", label: "900~1599元" }, { value: "1600-", label: "1600元及以上" }
       ],
-      filterList: {},
-      selectedSortItem: 0,
-      sortItems: [
-        {key: "", text: "默认", desc: true},
-        {key: "sold", text: "销量", desc: true},
-        {key: "price", text: "价格", desc: true}
-      ],
-      items: [],
-      total: 0,
-      totalPage: 0,
-      params: {
-        key: "",
-        pageNo: 1,
-        pageSize: 20,
-        sortBy: "",
-        isAsc: true,
-        filters: {},
-      },
-      currentHotel: {},
-      ops: [],
-      showOps: false,
-      opsIndex: -1,
-      testFilterData: {
-        "category": ["手机", "曲面电视", "拉杆箱", "休闲鞋", "硬盘", "真皮包"],
-        "brand": ["希捷", "小米", "华为", "oppo", "尤妮佳", "莎米特", "意尔康", "新秀丽", "Apple", "锤子"]
-      },
-      testItems: [
-        {
-          "id": 100000003145,
-          "name": "vivo X23 8GB+128GB 幻夜蓝 水滴屏全面屏 <em>游戏手机</em>移动联通电信全网通4G手机",
-          "price": 95900,
-          "num": 10000,
-          "image": "https://m.360buyimg.com/mobilecms/s720x720_jfs/t1/4612/28/6223/298257/5ba22d66Ef665222f/d97ed0b25cbe8c6e.jpg!q70.jpg.webp",
-          "category": "手机",
-          "brand": "vivo",
-          "sold": 11212,
-          "commentCount": 1231312,
-          "isAD": true
-        },
-        {
-          "id": 100000004580,
-          "name": "薇妮(viney)女士单肩包 时尚牛皮女包百搭斜挎包女士手提大包(经典黑)",
-          "price": 87900,
-          "num": 10000,
-          "image": "https://m.360buyimg.com/mobilecms/s720x720_jfs/t5590/64/5811657380/234462/5398e856/5965e173N34179777.jpg!q70.jpg.webp",
-          "category": "真皮包",
-          "brand": "viney",
-          "spec": "{\"颜色\": \"黑色\"}",
-          "sold": 22233,
-          "commentCount": 2223232,
-          "isAD": false
-        },
-        {
-          "id": 100000006163,
-          "name": "巴布豆(BOBDOG)柔薄悦动婴儿拉拉裤XXL码80片(15kg以上)",
-          "price": 67100,
-          "num": 10000,
-          "image": "https://m.360buyimg.com/mobilecms/s720x720_jfs/t23998/350/2363990466/222391/a6e9581d/5b7cba5bN0c18fb4f.jpg!q70.jpg.webp",
-          "category": "拉拉裤",
-          "brand": "巴布豆",
-          "spec": "{}",
-          "sold": 11,
-          "commentCount": 33343434,
-          "isAD": false
-        },
-        {
-          "id": 100000011113,
-          "name": "莎米特SUMMIT拉杆箱22英寸PC材质万向轮旅行箱行李箱PC154T4A可扩容 法拉利红",
-          "price": 78900,
-          "num": 10000,
-          "image": "https://m.360buyimg.com/mobilecms/s720x720_jfs/t1/25363/12/2929/274060/5c21df3aE1789bda7/030af31afd116ae0.jpg!q70.jpg.webp",
-          "category": "拉杆箱",
-          "brand": "莎米特",
-          "spec": "{\"颜色\": \"红色\"}",
-          "sold": 435,
-          "commentCount": 334434,
-          "isAD": false
-        },
-        {
-          "id": 100000011127,
-          "name": "莎米特SUMMIT拉杆箱22英寸PC材质万向轮旅行箱行李箱PC154T4A可扩容 米白",
-          "price": 26600,
-          "num": 10000,
-          "image": "https://m.360buyimg.com/mobilecms/s720x720_jfs/t1/25363/12/2929/274060/5c21df3aE1789bda7/030af31afd116ae0.jpg!q70.jpg.webp",
-          "category": "拉杆箱",
-          "brand": "莎米特",
-          "spec": "{\"颜色\": \"米色\"}",
-          "sold": 45454,
-          "commentCount": 233324,
-          "isAD": false
-        }
-      ],
-      util,
-      user: 0,
+      filterList: {}, selectedSortItem: 0,
+      sortItems: [{ key: "", text: "默认", desc: true }, { key: "sold", text: "销量", desc: true }, { key: "price", text: "价格", desc: true }],
+      items: [], total: 0, totalPage: 0,
+      params: { key: "", pageNo: 1, pageSize: 20, sortBy: "", isAsc: true, filters: {} },
+      util
     },
     watch: {
-      "params.sortBy"() {
-        this.search();
-      },
-      "params.pageNo"() {
-        this.search();
-      },
-      "params.filters": {
-        deep: true,
-        handler() {
-          this.search();
-          this.getFilter();
-        }
-      },
-      opsIndex() {
-        if (this.opsIndex !== -1) {
-          this.params.key = this.ops[this.opsIndex]
-        }
-      }
+      "params.pageNo"() { this.search(); },
+      "params.filters": { deep: true, handler() { this.handleSearch(); } }
     },
     created() {
       util.store.set("return-url", location.href);
-      this.user = util.store.get("user-info")
-      let key = util.getUrlParam("key");
-      if (key !== "null") {
-        this.params.key = key
-      }
+      const key = util.getUrlParam("key");
+      if (key && key !== "null") this.params.key = key;
       this.search();
       this.getFilter();
     },
     methods: {
       handleSort(i) {
-        if (i === this.selectedSortItem) {
-          this.sortItems[i].desc = !this.sortItems[i].desc;
-        } else {
-          this.selectedSortItem = i;
-        }
-        this.search();
-      },
-      handleKeyUp(e) {
-        if (e.keyCode === 13) {
-          this.search();
-          this.getFilter();
-        }
+        if (i === this.selectedSortItem) this.sortItems[i].desc = !this.sortItems[i].desc;
+        else this.selectedSortItem = i;
+        this.params.pageNo === 1 ? this.search() : (this.params.pageNo = 1);
       },
       handleSearch() {
-        this.search();
+        this.params.pageNo === 1 ? this.search() : (this.params.pageNo = 1);
         this.getFilter();
       },
-      getSuggestion() {
-        if (!this.params.key) {
-          this.ops = [];
-          return;
-        }
-        axios.get("/search/suggestion?key=" + this.params.key)
-          .then(resp => {
-            this.ops = resp;
-          })
-          .catch(e => {
-            if (this.isTest) {
-              this.ops = ["oppo", "小米", "华为"]
-            } else {
-              this.ops = []
-            }
-            console.log(e);
-          })
-      },
       getParams() {
-        const {filters: {price: ps, ...fs}, ...params} = this.params;
-        for (_k in fs) {
-          params[_k] = fs[_k];
+        const { filters: { price, ...facets }, ...params } = this.params;
+        Object.assign(params, facets);
+        if (price) {
+          const [min, max] = price.value.split("-");
+          params.minPrice = Number(min) * 100;
+          if (max !== "") params.maxPrice = (Number(max) + 1) * 100 - 1;
         }
-        if (ps) {
-          let pArr = ps.value.split("-");
-          params.minPrice = parseInt(pArr[0]) * 100;
-          let max = parseInt(pArr[1]) * 100;
-          params.maxPrice = max === 0 ? 999999 : max;
-        }
-        let sortItem = this.sortItems[this.selectedSortItem];
-        params.isAsc = !sortItem.desc;
-        params.sortBy = sortItem.key;
-        return params;
+        const sort = this.sortItems[this.selectedSortItem];
+        return Object.assign(params, { isAsc: !sort.desc, sortBy: sort.key });
       },
       getFilter() {
-        if (this.isTest) {
-          this.filterList = this.testFilterData;
-          return;
-        }
+        const id = ++this.filterRequestId;
         axios.post("/search/filters", this.getParams())
-          .then(resp => {
-            this.filterList = resp;
-          })
-          .catch(err => {
-            console.log(err);
-            this.filterList = this.testFilterData;
-          })
+          .then(resp => { if (id === this.filterRequestId) this.filterList = resp; })
+          .catch(() => { if (id === this.filterRequestId) this.filterList = {}; });
       },
       search() {
-        axios.get("/search/list", {params: this.getParams()})
-          .then(resp => {
-            this.items = resp.list;
-            this.total = resp.total;
-            this.totalPage = Math.floor((this.total + this.params.pageSize - 1) / this.params.pageSize);
-          })
-          .catch(err => {
-            console.log(err)
-            this.items = this.testItems;
-            this.total = 1294;
-            this.totalPage = Math.floor((this.total + this.params.pageSize - 1) / this.params.pageSize);
-          })
+        const id = ++this.searchRequestId;
+        axios.get("/search/list", { params: this.getParams() }).then(resp => {
+          if (id !== this.searchRequestId) return;
+          this.searchError = "";
+          this.items = resp.list;
+          this.total = Number(resp.total);
+          this.totalPage = Number(resp.pages);
+        }).catch(() => {
+          if (id !== this.searchRequestId) return;
+          this.items = []; this.total = 0; this.totalPage = 0;
+          this.searchError = "暂时无法获取商品，请稍后重试";
+        });
       },
-      prePage() {
-        if (this.params.pageNo > 1) {
-          this.params.pageNo--
-        }
-      },
-      nextPage() {
-        if (this.params.pageNo < this.totalPage) {
-          this.params.pageNo++
-        }
-      },
-      clickPrice(min, max) {
-        this.params.minPrice = min;
-        this.params.maxPrice = max;
-      },
-      clickFilter(key, option) {
-        const {...obj} = this.params.filters;
-        obj[key] = option;
-        this.params.filters = obj;
-      },
-      deleteFilter(k) {
-        const {...obj} = this.params.filters;
-        delete obj[k];
-        this.params.filters = obj;
-      },
-      comment(count) {
-        if (count < 10000) {
-          return count;
-        } else {
-          return Math.floor(count / 10000) + "万+";
-        }
-      },
-      toOrderConfirm(id) {
-        location.href = "/order-confirm.html?id=" + id
-      },
+      clickFilter(k, o) { this.params.filters = { ...this.params.filters, [k]: o }; },
+      deleteFilter(k) { const f = { ...this.params.filters }; delete f[k]; this.params.filters = f; },
+      short(n) { return n < 10000 ? n : Math.floor(n / 10000) + "万+"; },
+      toOrderConfirm(id) { location.href = "/order-confirm.html?id=" + id; },
       add2Cart(item) {
-        let {id, ...param} = item;
-        param.itemId = id;
-        param.num = 1;
-        if (!util.isLogin()) {
-          location.href = "/login.html"
-        }
-        axios.post("/carts", param)
-          .then(resp => {
-            location.href = "/cart.html"
-          })
-          .catch(err => {
-            console.log(err);
-            const data = err.response && err.response.data;
-            alert((data && data.msg) || "添加购物车失败")
-          })
+        if (!util.isLogin()) return (location.href = "/login.html");
+        const { id, ...param } = item;
+        axios.post("/carts", { ...param, itemId: id, num: 1 })
+          .then(() => (location.href = "/cart.html"))
+          .catch(err => alert((err.response && err.response.data && err.response.data.msg) || "添加购物车失败"));
       }
     },
     computed: {
       remainFilter() {
-        let keys = Object.keys(this.params.filters);
-        let obj = {};
-        Object.keys(this.filterList).forEach(key => {
-          if (!keys.includes(key) && this.filterList[key].length > 1) {
-            obj[key] = this.filterList[key];
-          }
-        })
+        const obj = {};
+        Object.keys(this.filterList).forEach(k => { if (this.filterList[k].length) obj[k] = this.filterList[k]; });
         return obj;
       }
     }
-  })
+  });
 </script>
 </body>
-
 </html>

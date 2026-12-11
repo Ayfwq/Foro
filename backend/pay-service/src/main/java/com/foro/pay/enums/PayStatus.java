@@ -7,9 +7,8 @@ public enum PayStatus {
     NOT_COMMIT(0, "未提交"),
     WAIT_BUYER_PAY(1, "待支付"),
     TRADE_CLOSED(2, "已关闭"),
-    TRADE_SUCCESS(3, "支付成功"),
-    TRADE_FINISHED(3, "支付成功"),
-    ;
+    TRADE_SUCCESS(3, "支付成功");
+
     private final int value;
     private final String desc;
 
@@ -18,10 +17,7 @@ public enum PayStatus {
         this.desc = desc;
     }
 
-    public boolean equalsValue(Integer value){
-        if (value == null) {
-            return false;
-        }
-        return getValue() == value;
+    public boolean equalsValue(Integer value) {
+        return value != null && this.value == value;
     }
 }

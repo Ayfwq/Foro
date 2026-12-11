@@ -1,242 +1,108 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>坊市 Foro · 精选好物</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" href="/shared/img/favicon.ico">
   <link rel="stylesheet" href="./css/shop.css?v=2.3">
   <link rel="stylesheet" href="./css/home.css?v=2.4">
-  <style>
-    .h-arrow {
-      position: absolute !important;
-      top: 50% !important;
-      transform: translateY(-50%) !important;
-      width: 42px !important;
-      height: 42px !important;
-      border-radius: 50% !important;
-      background: rgba(15, 23, 42, 0.65) !important;
-      backdrop-filter: blur(8px) !important;
-      -webkit-backdrop-filter: blur(8px) !important;
-      border: 1px solid rgba(255, 255, 255, 0.28) !important;
-      color: #ffffff !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      cursor: pointer !important;
-      z-index: 25 !important;
-      opacity: 0.8 !important;
-      transition: all .25s ease !important;
-      outline: none !important;
-    }
-    .h-banner:hover .h-arrow { opacity: 1 !important; }
-    .h-arrow:hover {
-      background: rgba(13, 148, 136, 0.95) !important;
-      border-color: #5eead4 !important;
-      transform: translateY(-50%) scale(1.1) !important;
-    }
-    .h-arrow-prev { left: 18px !important; }
-    .h-arrow-next { right: 18px !important; }
-    @media (max-width: 860px) {
-      .h-arrow-next { right: 18px !important; }
-    }
-    .h-dots {
-      position: absolute !important;
-      left: 48px !important;
-      bottom: 26px !important;
-      display: flex !important;
-      gap: 8px !important;
-      z-index: 25 !important;
-    }
-    .h-dots i {
-      position: relative !important;
-      width: 24px !important;
-      height: 5px !important;
-      border-radius: 3px !important;
-      background: rgba(255, 255, 255, 0.3) !important;
-      cursor: pointer !important;
-      overflow: hidden !important;
-      transition: width .3s ease, background .25s !important;
-      display: block !important;
-    }
-    .h-dots i:hover { background: rgba(255, 255, 255, 0.65) !important; }
-    .h-dots i.on {
-      width: 44px !important;
-      background: rgba(255, 255, 255, 0.35) !important;
-    }
-    .h-dot-progress {
-      position: absolute !important;
-      top: 0 !important;
-      left: 0 !important;
-      bottom: 0 !important;
-      background: #5eead4 !important;
-      border-radius: 3px !important;
-      animation: hProgress 3.8s linear forwards !important;
-    }
-    @keyframes hProgress {
-      from { width: 0%; }
-      to { width: 100%; }
-    }
-  </style>
 </head>
-
 <body>
 <div id="indexApp">
   <top></top>
 
   <header class="f-header f-header-lg">
     <div class="f-wrap">
-      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
-
+      <a class="f-logo" href="/"><img src="/shared/img/logo.svg" alt="坊市 Foro"></a>
       <div class="f-search-wrap" @click.stop>
         <div class="f-search">
           <input v-model="key" type="text" autocomplete="off" placeholder="搜索 手机 / 电脑 / 家电 / 服饰"
                  @keyup="handleKey($event)" @input="onInput" @focus="showOption = options.length > 0">
-          <button type="button" @click="search">搜索</button>
+          <button type="button" @click="search()">搜索</button>
         </div>
-        <div class="f-ac" v-show="showOption && options.length > 0">
-          <div class="f-ac-item" v-for="(o, i) in options" :key="i"
-               :class="{ 'is-hover': index === i }"
-               @mouseover="index = i" @click="selectOption(o)">{{ o }}</div>
+        <div class="f-ac" v-show="showOption && options.length">
+          <div class="f-ac-item" v-for="(o, i) in options" :key="i" :class="{ 'is-hover': index === i }" @mouseover="index = i" @click="search(o)">{{ o }}</div>
         </div>
         <div class="f-hotwords">
           <a v-for="(w, i) in hotwords" :key="i" :href="'/search.html?key=' + encodeURIComponent(w)">{{ w }}</a>
         </div>
       </div>
-
       <nav class="f-header-nav">
         <a class="is-active" href="/">首页</a>
         <a href="/search.html">全部商品</a>
         <a href="http://localhost:18082" target="_blank">运营后台</a>
       </nav>
-
       <a class="f-cart-link" href="/cart.html">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-        我的购物车
-        <i class="f-cart-num" v-if="carts.length > 0">{{ carts.length }}</i>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        我的购物车<i class="f-cart-num" v-if="carts.length">{{ carts.length }}</i>
       </a>
     </div>
   </header>
 
   <main class="f-wrap" @click="showOption = false">
-    <!-- 首屏 -->
     <section class="h-hero">
       <aside class="h-cats">
-        <a class="h-cat" v-for="(c, i) in cats" :key="i"
-           :href="'/search.html?key=' + encodeURIComponent(c.key)">
-          <span>{{ c.name }}</span>
-          <em>{{ c.sub }}</em>
-        </a>
+        <a class="h-cat" v-for="(c, i) in cats" :key="i" :href="'/search.html?key=' + encodeURIComponent(c.key)"><span>{{ c.name }}</span><em>{{ c.sub }}</em></a>
       </aside>
-
       <div class="h-banner" @mouseenter="stopAuto" @mouseleave="startAuto">
-        <div class="h-slide" v-for="(s, i) in slides" :key="i"
-             :class="{ 'is-on': cur === i }">
+        <div class="h-slide" v-for="(s, i) in slides" :key="i" :class="{ 'is-on': cur === i }">
           <div class="h-slide-bg" :style="{ backgroundImage: 'url(' + s.img + ')' }"></div>
           <div class="h-slide-overlay"></div>
           <div class="h-slide-txt">
             <span class="h-slide-tag">{{ s.tag }}</span>
-            <h2 v-html="s.title"></h2>
-            <p>{{ s.desc }}</p>
+            <h2 v-html="s.title"></h2><p>{{ s.desc }}</p>
             <a class="h-slide-btn" :href="s.link">{{ s.btn }} →</a>
           </div>
         </div>
-
-        <!-- 左右快速翻页箭头 -->
-        <button class="h-arrow h-arrow-prev" @click.stop="prevSlide" aria-label="上一页">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-        </button>
-        <button class="h-arrow h-arrow-next" @click.stop="nextSlide" aria-label="下一页">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
-
-        <!-- 底部进度条指示点 -->
+        <button class="h-arrow h-arrow-prev" @click.stop="stepSlide(-1)" aria-label="上一页"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <button class="h-arrow h-arrow-next" @click.stop="stepSlide(1)" aria-label="下一页"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
         <div class="h-dots">
-          <i v-for="(s, i) in slides" :key="i" :class="{ on: cur === i }"
-             @click.stop="setSlide(i)"
-             @mouseenter="setSlide(i)"
-             :title="'切换至第 ' + (i + 1) + ' 张'">
+          <i v-for="(s, i) in slides" :key="i" :class="{ on: cur === i }" @click.stop="setSlide(i)" @mouseenter="setSlide(i)" :title="'切换至第 ' + (i + 1) + ' 张'">
             <span class="h-dot-progress" v-if="cur === i"></span>
           </i>
         </div>
-
-
       </div>
-
       <aside class="h-side">
         <div class="h-user">
           <div class="h-avatar" v-text="user ? user.username.charAt(0).toUpperCase() : '坊'"></div>
-          <h4 v-if="user">您好，{{ user.username }}</h4>
-          <h4 v-else>您好，欢迎来到坊市</h4>
-          <p v-if="user">今日精选已为您备好</p>
-          <p v-else>登录后可同步购物车与订单</p>
-          <div class="h-user-btns" v-if="!user">
-            <a class="solid" href="/login.html">登录</a>
-            <a class="plain" href="/login.html?mode=register">注册</a>
-          </div>
-          <div class="h-user-btns" v-else>
-            <a class="solid" href="/cart.html">购物车</a>
-            <a class="plain" href="#" @click.prevent="util.logout()">退出</a>
-          </div>
+          <h4>{{ user ? '您好，' + user.username : '您好，欢迎来到坊市' }}</h4>
+          <p>{{ user ? '今日精选已为您备好' : '登录后可同步购物车与订单' }}</p>
+          <div class="h-user-btns" v-if="!user"><a class="solid" href="/login.html">登录</a><a class="plain" href="/login.html?mode=register">注册</a></div>
+          <div class="h-user-btns" v-else><a class="solid" href="/cart.html">购物车</a><a class="plain" href="#" @click.prevent="util.logout()">退出</a></div>
         </div>
-
         <div class="h-quick">
-          <a v-for="(q, i) in quicks" :key="i" :href="q.link">
-            <span class="h-quick-ico" v-html="q.icon"></span>
-            <span>{{ q.name }}</span>
-          </a>
+          <a v-for="(q, i) in quicks" :key="i" :href="q.link"><span class="h-quick-ico" v-html="q.icon"></span><span>{{ q.name }}</span></a>
         </div>
-
         <div class="h-notice">
           <h5>坊市快报<a href="/search.html">更多</a></h5>
-          <ul>
-            <li v-for="(n, i) in notices" :key="i"><span v-text="'0' + (i + 1)"></span>{{ n }}</li>
-          </ul>
+          <ul><li v-for="(n, i) in notices" :key="i"><span>0{{ i + 1 }}</span>{{ n }}</li></ul>
         </div>
       </aside>
     </section>
 
-    <!-- 服务保障 -->
     <section class="h-promise">
       <div class="h-promise-item" v-for="(p, i) in promises" :key="i">
         <div class="h-promise-ico" v-html="p.icon"></div>
-        <div>
-          <h4>{{ p.title }}</h4>
-          <p>{{ p.desc }}</p>
-        </div>
+        <div><h4>{{ p.title }}</h4><p>{{ p.desc }}</p></div>
       </div>
     </section>
 
-    <!-- 分类快捷入口 -->
     <section class="h-catrow">
-      <a class="h-tile" v-for="(t, i) in tiles" :key="i"
-         :href="'/search.html?key=' + encodeURIComponent(t.key)">
-        <b>{{ t.name }}</b>
-        <span>{{ t.sub }}</span>
-      </a>
+      <a class="h-tile" v-for="(t, i) in tiles" :key="i" :href="'/search.html?key=' + encodeURIComponent(t.key)"><b>{{ t.name }}</b><span>{{ t.sub }}</span></a>
     </section>
 
-    <!-- 今日推荐 -->
-    <section class="h-sec">
-      <div class="h-sec-head">
-        <h2>今日推荐</h2>
-        <span>每日为你挑选</span>
-        <a href="/search.html">查看更多 ›</a>
-      </div>
-      <div class="f-grid h-grid4">
-        <article class="f-card h-card-lg" v-for="item in recommend" :key="item.id">
+    <section class="h-sec" v-for="sec in [{ title: '今日推荐', sub: '每日为你挑选', more: '查看更多 ›', list: recommend, lg: true }, { title: '为你推荐', sub: '根据浏览与热度实时更新', more: '全部商品 ›', list: guess, lg: false }]" :key="sec.title">
+      <div class="h-sec-head"><h2>{{ sec.title }}</h2><span>{{ sec.sub }}</span><a href="/search.html">{{ sec.more }}</a></div>
+      <div class="f-grid" :class="{ 'h-grid4': sec.lg }">
+        <article class="f-card" :class="{ 'h-card-lg': sec.lg }" v-for="item in sec.list" :key="item.id">
           <div class="f-card-media" @click="toDetail(item.id)">
-            <img :src="item.image" alt="">
-            <span class="f-badge">精选</span>
+            <img :src="item.image" alt=""><span class="f-badge" v-if="sec.lg">精选</span>
           </div>
           <div class="f-card-body">
-            <div class="f-card-price">
-              <span class="f-cur">¥</span>
-              <span class="f-num" v-text="util.formatPrice(item.price)"></span>
-            </div>
+            <div class="f-card-price"><span class="f-cur">¥</span><span class="f-num" v-text="util.formatPrice(item.price)"></span></div>
             <h3 class="f-card-title" v-text="plain(item.name)" @click="toDetail(item.id)"></h3>
+            <div class="f-card-meta" v-if="!sec.lg"><span>已售 <i>{{ short(item.sold) }}</i></span><span><i>{{ short(item.commentCount) }}</i> 评价</span></div>
             <div class="f-card-actions">
               <button class="f-btn f-btn-ghost" @click="add2Cart(item)">加入购物车</button>
               <button class="f-btn f-btn-primary" @click="toDetail(item.id)">立即购买</button>
@@ -244,376 +110,129 @@
           </div>
         </article>
       </div>
-    </section>
-
-    <!-- 为你推荐 -->
-    <section class="h-sec">
-      <div class="h-sec-head">
-        <h2>为你推荐</h2>
-        <span>根据浏览与热度实时更新</span>
-        <a href="/search.html">全部商品 ›</a>
-      </div>
-      <div class="f-grid">
-        <article class="f-card" v-for="item in guess" :key="item.id">
-          <div class="f-card-media" @click="toDetail(item.id)">
-            <img :src="item.image" alt="">
-          </div>
-          <div class="f-card-body">
-            <div class="f-card-price">
-              <span class="f-cur">¥</span>
-              <span class="f-num" v-text="util.formatPrice(item.price)"></span>
-            </div>
-            <h3 class="f-card-title" v-text="plain(item.name)" @click="toDetail(item.id)"></h3>
-            <div class="f-card-meta">
-              <span>已售 <i>{{ short(item.sold) }}</i></span>
-              <span><i>{{ short(item.commentCount) }}</i> 评价</span>
-            </div>
-            <div class="f-card-actions">
-              <button class="f-btn f-btn-ghost" @click="add2Cart(item)">加入购物车</button>
-              <button class="f-btn f-btn-primary" @click="toDetail(item.id)">立即购买</button>
-            </div>
-          </div>
-        </article>
-      </div>
-      <div class="f-empty" v-if="guess.length === 0">正在为你挑选商品…</div>
+      <div class="f-empty" v-if="!sec.lg && !guess.length">正在为你挑选商品…</div>
     </section>
   </main>
 
   <footer class="f-footer-rich">
     <div class="f-wrap">
       <div class="h-foot-cols">
-        <div>
-          <h4>购物指南</h4>
-          <ul>
-            <li>购物流程</li>
-            <li>会员介绍</li>
-            <li>常见问题</li>
-            <li>联系客服</li>
-          </ul>
-        </div>
-        <div>
-          <h4>配送方式</h4>
-          <ul>
-            <li>上门自提</li>
-            <li>限时达</li>
-            <li>配送范围</li>
-            <li>运费标准</li>
-          </ul>
-        </div>
-        <div>
-          <h4>支付方式</h4>
-          <ul>
-            <li>在线支付</li>
-            <li>余额支付</li>
-            <li>扫码支付</li>
-            <li>发票说明</li>
-          </ul>
-        </div>
-        <div>
-          <h4>售后服务</h4>
-          <ul>
-            <li>售后政策</li>
-            <li>价格保护</li>
-            <li>退款说明</li>
-            <li>取消订单</li>
-          </ul>
-        </div>
-        <div>
-          <h4>关于坊市</h4>
-          <ul>
-            <li>关于我们</li>
-            <li>联系我们</li>
-            <li>商家入驻</li>
-            <li>友情链接</li>
-          </ul>
-        </div>
-        <div class="h-foot-qr">
-          <img src="./img/wx_cz.jpg" alt="">
-          <p>扫码关注坊市</p>
-        </div>
+        <div v-for="c in footCols" :key="c.t"><h4>{{ c.t }}</h4><ul><li v-for="l in c.l" :key="l">{{ l }}</li></ul></div>
+        <div class="h-foot-qr"><img src="./img/wx_cz.jpg" alt=""><p>扫码关注坊市</p></div>
       </div>
       <div class="h-foot-bar">
-        <div>
-          <span>坊市 Foro</span>
-          <span>坊市 · 精选好物</span>
-          <span>课程演示项目</span>
-        </div>
+        <div><span>坊市 Foro</span><span>坊市 · 精选好物</span><span>课程演示项目</span></div>
         <div>© 2024 坊市 Foro · 仅供学习交流</div>
       </div>
     </div>
   </footer>
 </div>
 
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="./js/common.js"></script>
-<script src="./js/top.js?v=2.4"></script>
-
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-unwrap="1"></script>
+<script src="./js/shell.js"></script>
 <script>
-  var indexVm = new Vue({
+  const svg = (c, body) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  new Vue({
     el: "#indexApp",
-    data() {
-      return {
-        util,
-        key: this.getUrlParam("key") || "", // 用户输入的关键字
-        query: location.search,
-        showOption: false,   // 是否展示搜索联想
-        options: [],         // 联想词
-        index: -1,           // 当前选中的联想词角标
-        carts: [],           // 购物车数据
-        user: null,
-        cur: 0,              // 轮播下标
-        timer: null,
-        inputTimer: null,
-        hotwords: ["手机", "笔记本电脑", "家用电器", "卫衣", "吹风机", "咖啡"],
-        slides: [
-          {
-            tag: "坊市精选 · 发现好物",
-            title: '发现好物，<b>点亮生活</b>',
-            desc: "从日常所需到心仪之选，在坊市慢慢发现。",
-            btn: "立即逛逛",
-            link: "/search.html",
-            img: "./img/banner_launch.jpg"
-          },
-          {
-            tag: "会员臻享 · 特权礼遇",
-            title: '会员尊享日 · 全场<b>九折</b>',
-            desc: "登录即享专属会员折上折礼遇，正品现货直发，购物积分倍享。",
-            btn: "尊享特权",
-            link: "/search.html",
-            img: "./img/banner_member.jpg"
-          },
-          {
-            tag: "旗舰新品 · 潮玩数码",
-            title: '数码旗舰汇聚，<b>首发直降</b>',
-            desc: "旗舰手机、轻薄笔记本、无线降噪设备同步上新，好物即刻入手。",
-            btn: "去抢购",
-            link: "/search.html?key=%E6%89%8B%E6%9C%BA",
-            img: "./img/banner_tech.jpg"
-          }
-        ],
-        cats: [
-          { name: "手机数码", sub: "手机 耳机", key: "手机" },
-          { name: "电脑办公", sub: "笔记本 显示器", key: "电脑" },
-          { name: "家用电器", sub: "电视 冰箱", key: "家电" },
-          { name: "男装女装", sub: "外套 连衣裙", key: "服装" },
-          { name: "鞋靴箱包", sub: "运动鞋 拉杆箱", key: "鞋" },
-          { name: "美妆个护", sub: "护肤 彩妆", key: "美妆" },
-          { name: "母婴玩具", sub: "纸尿裤 玩具", key: "母婴" },
-          { name: "食品生鲜", sub: "零食 咖啡", key: "食品" },
-          { name: "家居家装", sub: "家具 厨具", key: "家居" },
-          { name: "运动户外", sub: "健身 骑行", key: "运动" }
-        ],
-        quicks: [
-          {
-            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>',
-            name: "我的购物车",
-            link: "/cart.html"
-          },
-          {
-            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>',
-            name: "限时优惠",
-            link: "/search.html"
-          },
-          {
-            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>',
-            name: "手机数码",
-            link: "/search.html?key=%E6%89%8B%E6%9C%BA"
-          },
-          {
-            icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>',
-            name: "家用电器",
-            link: "/search.html?key=%E5%AE%B6%E7%94%B5"
-          }
-        ],
-        notices: [
-          "发现更多精选好物",
-          "数码新品首发，下单立减专属礼遇",
-          "会员尊享日开启，全场九折特惠"
-        ],
-        promises: [
-          {
-            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>',
-            title: "正品保障",
-            desc: "假一赔十 · 官方正品"
-          },
-          {
-            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>',
-            title: "极速配送",
-            desc: "精选好物 · 用心挑选"
-          },
-          {
-            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
-            title: "天天低价",
-            desc: "全场直降 · 满99减30"
-          },
-          {
-            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>',
-            title: "无忧退换",
-            desc: "7 天无理由 · 极速退款"
-          },
-          {
-            icon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e11d48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"></path><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path></svg>',
-            title: "专属客服",
-            desc: "贴心解答 · 9:00 - 22:00"
-          }
-        ],
-        tiles: [
-          { name: "手机数码", sub: "新品首发", key: "手机" },
-          { name: "电脑办公", sub: "办公首选", key: "电脑" },
-          { name: "家用电器", sub: "大家电", key: "家电" },
-          { name: "服饰鞋包", sub: "当季新款", key: "服装" },
-          { name: "美妆个护", sub: "大牌正品", key: "美妆" },
-          { name: "母婴玩具", sub: "安心之选", key: "母婴" },
-          { name: "食品生鲜", sub: "产地直发", key: "食品" },
-          { name: "家居家装", sub: "焕新生活", key: "家居" }
-        ],
-        recommend: [],
-        guess: []
-      }
+    data: {
+      util, key: util.getUrlParam("key"), showOption: false, options: [], index: -1,
+      carts: [], user: null, cur: 0, timer: null, inputTimer: null,
+      hotwords: ["手机", "笔记本电脑", "家用电器", "卫衣", "吹风机", "咖啡"],
+      slides: [
+        { tag: "坊市精选 · 发现好物", title: "发现好物，<b>点亮生活</b>", desc: "从日常所需到心仪之选，在坊市慢慢发现。", btn: "立即逛逛", link: "/search.html", img: "./img/banner_launch.jpg" },
+        { tag: "会员臻享 · 特权礼遇", title: "会员尊享日 · 全场<b>九折</b>", desc: "登录即享专属会员折上折礼遇，正品现货直发，购物积分倍享。", btn: "尊享特权", link: "/search.html", img: "./img/banner_member.jpg" },
+        { tag: "旗舰新品 · 潮玩数码", title: "数码旗舰汇聚，<b>首发直降</b>", desc: "旗舰手机、轻薄笔记本、无线降噪设备同步上新，好物即刻入手。", btn: "去抢购", link: "/search.html?key=%E6%89%8B%E6%9C%BA", img: "./img/banner_tech.jpg" }
+      ],
+      cats: [
+        { name: "手机数码", sub: "手机 耳机", key: "手机" }, { name: "电脑办公", sub: "笔记本 显示器", key: "电脑" },
+        { name: "家用电器", sub: "电视 冰箱", key: "家电" }, { name: "男装女装", sub: "外套 连衣裙", key: "服装" },
+        { name: "鞋靴箱包", sub: "运动鞋 拉杆箱", key: "鞋" }, { name: "美妆个护", sub: "护肤 彩妆", key: "美妆" },
+        { name: "母婴玩具", sub: "纸尿裤 玩具", key: "母婴" }, { name: "食品生鲜", sub: "零食 咖啡", key: "食品" },
+        { name: "家居家装", sub: "家具 厨具", key: "家居" }, { name: "运动户外", sub: "健身 骑行", key: "运动" }
+      ],
+      quicks: [
+        { icon: svg("#0d9488", '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>'), name: "我的购物车", link: "/cart.html" },
+        { icon: svg("#f59e0b", '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>'), name: "限时优惠", link: "/search.html" },
+        { icon: svg("#0284c7", '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>'), name: "手机数码", link: "/search.html?key=%E6%89%8B%E6%9C%BA" },
+        { icon: svg("#8b5cf6", '<rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/>'), name: "家用电器", link: "/search.html?key=%E5%AE%B6%E7%94%B5" }
+      ],
+      notices: ["发现更多精选好物", "数码新品首发，下单立减专属礼遇", "会员尊享日开启，全场九折特惠"],
+      promises: [
+        { icon: svg("#0d9488", '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>'), title: "正品保障", desc: "假一赔十 · 官方正品" },
+        { icon: svg("#0284c7", '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>'), title: "极速配送", desc: "精选好物 · 用心挑选" },
+        { icon: svg("#f59e0b", '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'), title: "天天低价", desc: "全场直降 · 满99减30" },
+        { icon: svg("#8b5cf6", '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/>'), title: "无忧退换", desc: "7 天无理由 · 极速退款" },
+        { icon: svg("#e11d48", '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>'), title: "专属客服", desc: "贴心解答 · 9:00 - 22:00" }
+      ],
+      tiles: [
+        { name: "手机数码", sub: "新品首发", key: "手机" }, { name: "电脑办公", sub: "办公首选", key: "电脑" },
+        { name: "家用电器", sub: "大家电", key: "家电" }, { name: "服饰鞋包", sub: "当季新款", key: "服装" },
+        { name: "美妆个护", sub: "大牌正品", key: "美妆" }, { name: "母婴玩具", sub: "安心之选", key: "母婴" },
+        { name: "食品生鲜", sub: "产地直发", key: "食品" }, { name: "家居家装", sub: "焕新生活", key: "家居" }
+      ],
+      footCols: [
+        { t: "购物指南", l: ["购物流程", "会员介绍", "常见问题", "联系客服"] },
+        { t: "配送方式", l: ["上门自提", "限时达", "配送范围", "运费标准"] },
+        { t: "支付方式", l: ["在线支付", "余额支付", "扫码支付", "发票说明"] },
+        { t: "售后服务", l: ["售后政策", "价格保护", "退款说明", "取消订单"] },
+        { t: "关于坊市", l: ["关于我们", "联系我们", "商家入驻", "友情链接"] }
+      ],
+      recommend: [], guess: []
     },
     watch: {
-      index(val) {
-        if (val !== -1 && this.options[val]) {
-          this.key = this.options[val];
-        }
-      }
+      index(val) { if (val !== -1 && this.options[val]) this.key = this.options[val]; }
     },
     created() {
       util.store.set("return-url", location.href);
-      this.user = util.store.get("user-info");
-      if (this.util.isLogin()) {
-        axios.get("/carts")
-          .then(resp => this.carts = resp || [])
-          .catch(err => {
-            console.log(err);
-            this.carts = [];
-          });
-      }
-      this.loadItems();
+      this.user = util.getUser();
+      if (util.isLogin()) axios.get("/carts").then(r => (this.carts = r || [])).catch(() => {});
+      axios.get("/search/list", { params: { pageNo: 1, pageSize: 14, sortBy: "sold", isAsc: false } })
+        .then(r => {
+          const list = (r && r.list) || [];
+          if (!list.length) return this.useFallback();
+          this.recommend = list.slice(0, 4);
+          this.guess = list.slice(4);
+        }).catch(() => this.useFallback());
     },
     mounted() {
       this.startAuto();
-      document.addEventListener("visibilitychange", this.handleVisibility);
-      window.addEventListener("focus", this.handleFocus);
+      document.addEventListener("visibilitychange", this.onVis);
+      window.addEventListener("focus", this.startAuto);
     },
     beforeDestroy() {
       this.stopAuto();
-      document.removeEventListener("visibilitychange", this.handleVisibility);
-      window.removeEventListener("focus", this.handleFocus);
+      document.removeEventListener("visibilitychange", this.onVis);
+      window.removeEventListener("focus", this.startAuto);
     },
     methods: {
-      /* ---------- 轮播 ---------- */
-      startAuto() {
-        this.stopAuto();
-        this.timer = setInterval(() => {
-          this.nextSlide();
-        }, 3800);
-      },
-      stopAuto() {
-        if (this.timer) {
-          clearInterval(this.timer);
-          this.timer = null;
-        }
-      },
-      prevSlide() {
-        this.cur = (this.cur - 1 + this.slides.length) % this.slides.length;
-        this.resetTimer();
-      },
-      nextSlide() {
-        this.cur = (this.cur + 1) % this.slides.length;
-        this.resetTimer();
-      },
-      setSlide(i) {
-        this.cur = i;
-        this.resetTimer();
-      },
-      resetTimer() {
-        if (this.timer) {
-          clearInterval(this.timer);
-          this.timer = setInterval(() => {
-            this.nextSlide();
-          }, 3800);
-        }
-      },
-      handleVisibility() {
-        if (document.hidden) {
-          this.stopAuto();
-        } else {
-          this.startAuto();
-        }
-      },
-      handleFocus() {
-        this.startAuto();
-      },
-      /* ---------- 搜索 ---------- */
+      startAuto() { this.stopAuto(); this.timer = setInterval(() => this.stepSlide(1), 3800); },
+      stopAuto() { if (this.timer) { clearInterval(this.timer); this.timer = null; } },
+      stepSlide(d) { this.setSlide((this.cur + d + this.slides.length) % this.slides.length); },
+      setSlide(i) { this.cur = i; if (this.timer) this.startAuto(); },
+      onVis() { document.hidden ? this.stopAuto() : this.startAuto(); },
       handleKey(e) {
-        if (e.keyCode === 13) {
-          this.search();
-        } else if (e.keyCode === 27) {
-          this.showOption = false;
-        } else if (e.keyCode === 38) {
-          this.index > 0 ? this.index-- : this.index = this.options.length - 1;
-        } else if (e.keyCode === 40) {
-          this.index < this.options.length - 1 ? this.index++ : this.index = 0;
-        }
+        if (e.keyCode === 13) this.search();
+        else if (e.keyCode === 27) this.showOption = false;
+        else if (e.keyCode === 38) this.index = this.index > 0 ? this.index - 1 : this.options.length - 1;
+        else if (e.keyCode === 40) this.index = this.index < this.options.length - 1 ? this.index + 1 : 0;
       },
       onInput() {
         this.index = -1;
         clearTimeout(this.inputTimer);
-        this.inputTimer = setTimeout(() => this.getSuggestion(), 220);
+        this.inputTimer = setTimeout(() => {
+          const k = (this.key || "").trim();
+          if (!k) { this.options = []; return (this.showOption = false); }
+          axios.get("/search/suggestion?key=" + encodeURIComponent(k))
+            .then(r => { this.options = r && r.length ? r : []; this.showOption = this.options.length > 0; })
+            .catch(() => { this.options = []; this.showOption = false; });
+        }, 220);
       },
-      getSuggestion() {
-        const k = (this.key || "").trim();
-        if (!k) {
-          this.options = [];
-          this.showOption = false;
-          return;
-        }
-        axios.get("/search/suggestion?key=" + encodeURIComponent(k))
-          .then(resp => {
-            this.options = resp && resp.length ? resp : [];
-            this.showOption = this.options.length > 0;
-          })
-          .catch(e => {
-            console.log(e);
-            this.options = [];
-            this.showOption = false;
-          });
-      },
-      search() {
-        const k = (this.key || "").trim();
-        window.location = k ? "/search.html?key=" + encodeURIComponent(k) : "/search.html";
-      },
-      selectOption(o) {
+      search(override) {
         this.showOption = false;
-        this.options = [];
-        window.location = "/search.html?key=" + encodeURIComponent(o);
-      },
-      getUrlParam(name) {
-        var reg = new RegExp("(^|&)" + name + "=([^&]*)(&|$)", "i");
-        var r = window.location.search.substr(1).match(reg);
-        if (r != null) {
-          return decodeURI(r[2]);
-        }
-        return null;
-      },
-      /* ---------- 商品 ---------- */
-      loadItems() {
-        axios.get("/search/list", { params: { pageNo: 1, pageSize: 14, sortBy: "sold", isAsc: false } })
-          .then(resp => {
-            const list = (resp && resp.list) || [];
-            if (list.length === 0) {
-              this.useFallback();
-              return;
-            }
-            this.recommend = list.slice(0, 4);
-            this.guess = list.slice(4);
-          })
-          .catch(err => {
-            console.log(err);
-            this.useFallback();
-          });
+        const k = (override != null ? override : this.key || "").trim();
+        location = k ? "/search.html?key=" + encodeURIComponent(k) : "/search.html";
       },
       useFallback() {
         const fb = [
@@ -630,39 +249,17 @@
         this.recommend = fb.slice(0, 4);
         this.guess = fb.slice(4);
       },
-      plain(name) {
-        return (name || "").replace(/<[^>]+>/g, "");
-      },
-      short(n) {
-        if (!n) return 0;
-        return n < 10000 ? n : Math.floor(n / 10000) + "万+";
-      },
-      toDetail(id) {
-        location.href = "/order-confirm.html?id=" + id;
-      },
+      plain(n) { return (n || "").replace(/<[^>]+>/g, ""); },
+      short(n) { return !n ? 0 : n < 10000 ? n : Math.floor(n / 10000) + "万+"; },
+      toDetail(id) { location.href = "/order-confirm.html?id=" + id; },
       add2Cart(item) {
-        if (!util.isLogin()) {
-          location.href = "/login.html";
-          return;
-        }
-        const param = {
-          itemId: item.id,
-          name: item.name,
-          price: item.newPrice || item.price,
-          image: item.image,
-          spec: item.spec || "{}",
-          num: 1
-        };
-        axios.post("/carts", param)
-          .then(() => location.href = "/cart.html")
-          .catch(err => {
-            console.log(err);
-            alert((err.response && err.response.data && err.response.data.msg) || "添加购物车失败");
-          });
+        if (!util.isLogin()) return (location.href = "/login.html");
+        axios.post("/carts", { itemId: item.id, name: item.name, price: item.newPrice || item.price, image: item.image, spec: item.spec || "{}", num: 1 })
+          .then(() => (location.href = "/cart.html"))
+          .catch(err => alert((err.response && err.response.data && err.response.data.msg) || "添加购物车失败"));
       }
     }
   });
 </script>
 </body>
-
 </html>

@@ -18,20 +18,18 @@ public class ItemClientFallback implements FallbackFactory<ItemClient> {
         return new ItemClient() {
             @Override
             public List<ItemDTO> queryItemByIds(Collection<Long> ids) {
-                log.error("远程调用ItemClient#queryItemByIds方法出现异常，参数：{}", ids, cause);
-                // 查询购物车允许失败，查询失败，返回空集合
+                log.error("远程调用ItemClient#queryItemByIds异常，参数：{}", ids, cause);
                 return CollUtils.emptyList();
             }
 
             @Override
             public void deductStock(List<OrderDetailDTO> items) {
-                // 库存扣减业务需要触发事务回滚，查询失败，抛出异常
                 throw new BizIllegalException(cause);
             }
 
             @Override
             public void recoverItem(ItemDTO item) {
-                log.error("远程调用recoverItem方法出现异常，参数：{}", item, cause);
+                log.error("远程调用ItemClient#recoverItem异常，参数：{}", item, cause);
             }
         };
     }

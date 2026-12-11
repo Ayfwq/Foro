@@ -1,5 +1,2 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-  com.foro.common.config.MyBatisConfig,\
-  com.foro.common.config.JsonConfig,\
-  com.foro.common.config.MvcConfig, \
-  com.foro.common.config.MqConfig
+  com.foro.common.config.CommonAutoConfig

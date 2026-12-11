@@ -1,18 +1,12 @@
 package com.foro.user.controller;
 
-
-import com.foro.common.utils.UserContext;
 import com.foro.user.domain.dto.LoginFormDTO;
 import com.foro.user.domain.dto.RegisterFormDTO;
 import com.foro.user.domain.vo.UserLoginVO;
-import com.foro.user.service.IUserService;
+import com.foro.user.service.UserService;
 import io.swagger.annotations.Api;
-import io.swagger.annotations.ApiImplicitParam;
-import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -22,9 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
-
-    private static final Logger log = LoggerFactory.getLogger(UserController.class);
-    private final IUserService userService;
+    private final UserService userService;
 
     @ApiOperation("用户注册接口")
     @PostMapping("register")
@@ -35,19 +27,13 @@ public class UserController {
 
     @ApiOperation("用户登录接口")
     @PostMapping("login")
-    public UserLoginVO login(@RequestBody @Validated LoginFormDTO loginFormDTO){
+    public UserLoginVO login(@RequestBody @Validated LoginFormDTO loginFormDTO) {
         return userService.login(loginFormDTO);
     }
 
     @ApiOperation("扣减余额")
-    @ApiImplicitParams({
-            @ApiImplicitParam(name = "pw", value = "支付密码"),
-            @ApiImplicitParam(name = "amount", value = "支付金额")
-    })
     @PutMapping("/money/deduct")
-    public void deductMoney(@RequestParam("pw") String pw,@RequestParam("amount") Integer amount){
-        log.info("userId in controller: {}", UserContext.getUser());
+    public void deductMoney(@RequestParam("pw") String pw, @RequestParam("amount") Integer amount) {
         userService.deductMoney(pw, amount);
     }
 }
-

@@ -49,6 +49,7 @@ id_ed25519
 *.sql.gz
 *.sql
 !/backend/sql/00-seata-undo-log.sql
+!/backend/sql/01-item-search.sql
 /deploy/mysql-init/
 
 # --- 工具缓存 ---

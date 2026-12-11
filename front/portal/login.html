@@ -1,129 +1,86 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>坊市 FORO · 登录与注册</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="icon" href="/shared/img/favicon.ico">
   <link rel="stylesheet" href="./css/auth.css">
 </head>
-
 <body>
 <main id="loginApp" class="auth-page" v-cloak>
-    <div class="auth-shell">
-      <div class="auth-art">
-        <div class="auth-art-caption">
-          <span>FORO · 坊市</span>
-          <h2>发现生活里的好物</h2>
-          <p>逛一逛，遇见心仪之选。</p>
-        </div>
-      </div>
-
-      <section class="auth-card" aria-labelledby="auth-title">
-        <a class="auth-brand" href="./index.html" aria-label="坊市首页">
-          <img src="./img/app_icon.png" alt="" width="36" height="36">
-          <span>坊市 <b>FORO</b></span>
-        </a>
-
-        <h1 id="auth-title">{{ registerMode ? '创建账号' : '登录坊市' }}</h1>
-        <div v-show="msg" class="auth-message" :class="{ 'is-success': success }" role="status" v-text="msg"></div>
-
-        <form class="auth-form" @submit.prevent="submit">
-          <label class="auth-field">
-            <span>用户名</span>
-            <input type="text" :placeholder="registerMode ? '3–32 个汉字、字母、数字或下划线' : '输入用户名'" v-model.trim="form.username" autocomplete="username" :maxlength="registerMode ? 32 : 50" required>
-          </label>
-          <label class="auth-field">
-            <span>密码</span>
-            <input type="password" :placeholder="registerMode ? '至少 8 个字符' : '输入密码'" v-model="form.password" :autocomplete="registerMode ? 'new-password' : 'current-password'" required>
-          </label>
-          <label v-if="registerMode" class="auth-field">
-            <span>确认密码</span>
-            <input type="password" placeholder="再次输入密码" v-model="confirmation" autocomplete="new-password" required>
-          </label>
-
-          <button class="auth-submit" type="submit" :disabled="busy">{{ busy ? '处理中…' : registerMode ? '注册' : '登录' }}</button>
-        </form>
-
-        <div class="auth-footer">
-          <span v-if="registerMode">已有账号？ <a href="./login.html">返回登录</a></span>
-          <span v-else>还没有账号？ <a href="./login.html?mode=register">立即注册</a></span>
-          <a class="auth-home" href="./index.html">返回首页</a>
-        </div>
-      </section>
+  <div class="auth-shell">
+    <div class="auth-art">
+      <div class="auth-art-caption"><span>FORO · 坊市</span><h2>发现生活里的好物</h2><p>逛一逛，遇见心仪之选。</p></div>
     </div>
+    <section class="auth-card" aria-labelledby="auth-title">
+      <a class="auth-brand" href="./index.html" aria-label="坊市首页">
+        <img src="/shared/img/app_icon.png" alt="" width="36" height="36"><span>坊市 <b>FORO</b></span>
+      </a>
+      <h1 id="auth-title">{{ registerMode ? '创建账号' : '登录坊市' }}</h1>
+      <div v-show="msg" class="auth-message" :class="{ 'is-success': success }" role="status" v-text="msg"></div>
+      <form class="auth-form" @submit.prevent="submit">
+        <label class="auth-field"><span>用户名</span>
+          <input type="text" :placeholder="registerMode ? '3–32 个汉字、字母、数字或下划线' : '输入用户名'" v-model.trim="form.username" autocomplete="username" :maxlength="registerMode ? 32 : 50" required>
+        </label>
+        <label class="auth-field"><span>密码</span>
+          <input type="password" :placeholder="registerMode ? '至少 8 个字符' : '输入密码'" v-model="form.password" :autocomplete="registerMode ? 'new-password' : 'current-password'" required>
+        </label>
+        <label v-if="registerMode" class="auth-field"><span>确认密码</span>
+          <input type="password" placeholder="再次输入密码" v-model="confirmation" autocomplete="new-password" required>
+        </label>
+        <button class="auth-submit" type="submit" :disabled="busy">{{ busy ? '处理中…' : registerMode ? '注册' : '登录' }}</button>
+      </form>
+      <div class="auth-footer">
+        <span v-if="registerMode">已有账号？ <a href="./login.html">返回登录</a></span>
+        <span v-else>还没有账号？ <a href="./login.html?mode=register">立即注册</a></span>
+        <a class="auth-home" href="./index.html">返回首页</a>
+      </div>
+    </section>
+  </div>
 </main>
-
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="./js/common.js"></script>
-<script type="text/javascript">
-  var loginVm = new Vue({
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-unwrap="1"></script>
+<script>
+  new Vue({
     el: "#loginApp",
     data: {
-      form: {
-        username: '',
-        password: ''
-      },
-      registerMode: new URLSearchParams(window.location.search).get('mode') === 'register',
-      confirmation: '',
-      msg: '',
-      success: false,
-      busy: false
+      form: { username: "", password: "" },
+      registerMode: util.getUrlParam("mode") === "register",
+      confirmation: "", msg: "", success: false, busy: false
     },
     methods: {
       async submit() {
         if (this.busy) return;
-        this.msg = '';
-        this.success = false;
-        const registering = this.registerMode;
-        if (registering) {
-          if (!/^[A-Za-z0-9_\u4e00-\u9fff]{3,32}$/.test(this.form.username)) {
-            this.msg = '用户名需为 3–32 个汉字、字母、数字或下划线';
-            return;
-          }
-          if (this.form.password.length < 8 || new TextEncoder().encode(this.form.password).length > 72) {
-            this.msg = '密码至少 8 个字符，且不能超过 72 个 UTF-8 字节';
-            return;
-          }
-          if (this.form.password !== this.confirmation) {
-            this.msg = '两次输入的密码不一致';
-            return;
-          }
+        this.msg = ""; this.success = false;
+        const reg = this.registerMode;
+        if (reg) {
+          if (!/^[A-Za-z0-9_\u4e00-\u9fff]{3,32}$/.test(this.form.username)) return (this.msg = "用户名需为 3–32 个汉字、字母、数字或下划线");
+          if (this.form.password.length < 8 || new TextEncoder().encode(this.form.password).length > 72) return (this.msg = "密码至少 8 个字符，且不能超过 72 个 UTF-8 字节");
+          if (this.form.password !== this.confirmation) return (this.msg = "两次输入的密码不一致");
         }
-
         this.busy = true;
         try {
-          if (registering) {
-            await axios.post('/users/register', this.form);
-            this.form.password = '';
-            this.confirmation = '';
-            this.registerMode = false;
-            window.history.replaceState(null, '', './login.html');
-            this.success = true;
-            this.msg = '注册成功，请使用新账号登录';
+          if (reg) {
+            await axios.post("/users/register", this.form);
+            this.form.password = ""; this.confirmation = ""; this.registerMode = false;
+            history.replaceState(null, "", "./login.html");
+            this.success = true; this.msg = "注册成功，请使用新账号登录";
           } else {
-            const { token, ...user } = await axios.post('/users/login', this.form);
-            sessionStorage.setItem('token', token);
-            util.store.set('user-info', user);
-            window.location = util.store.get('return-url') || '/';
+            const { token, ...user } = await axios.post("/users/login", this.form);
+            sessionStorage.setItem("token", token);
+            util.store.set("user-info", user);
+            location = util.store.get("return-url") || "/";
           }
-        } catch (error) {
-          const status = error.response && error.response.status;
-          if (registering && status === 409) this.msg = '该用户名已被使用';
-          else if (registering && status === 400) this.msg = '请检查用户名和密码格式';
-          else if (!registering && status === 401) this.msg = '用户名或密码错误';
-          else if (!registering && status === 403) this.msg = '该账号已被冻结';
-          else this.msg = '服务暂时不可用，请稍后重试';
-        } finally {
-          this.busy = false;
-        }
+        } catch (err) {
+          const s = err.response && err.response.status;
+          this.msg = reg ? (s === 409 ? "该用户名已被使用" : s === 400 ? "请检查用户名和密码格式" : "服务暂时不可用，请稍后重试")
+                         : (s === 401 ? "用户名或密码错误" : s === 403 ? "该账号已被冻结" : "服务暂时不可用，请稍后重试");
+        } finally { this.busy = false; }
       }
     }
   });
 </script>
 </body>
-
 </html>

@@ -5,7 +5,7 @@ base=http://nacos:8848/nacos/v1
 attempt=0
 until curl -fsS --max-time 3 "$base/console/health/readiness" >/dev/null 2>&1; do
     attempt=$((attempt + 1))
-    if [ "$attempt" -ge 90 ]; then
+    if [ "$attempt" -ge 150 ]; then
         echo 'Nacos readiness timed out' >&2
         exit 1
     fi

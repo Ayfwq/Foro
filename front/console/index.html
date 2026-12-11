@@ -3,63 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <title>坊市 Foro · 运营控制台</title>
-  <link rel="shortcut icon" href="./favicon.ico">
-  <link rel="icon" type="image/x-icon" href="./favicon.ico">
-  <link href="./css/main.css" rel="stylesheet">
-  <!-- 引入样式 -->
-  <link rel="stylesheet" href="./css/element.css">
-  <link rel="stylesheet" href="./css/index.css">
-  <link rel="stylesheet" href="./css/foro-theme.css">
+  <link rel="icon" href="/shared/img/favicon.ico">
+  <link rel="stylesheet" href="/shared/css/element.css">
+  <link rel="stylesheet" href="/shared/css/theme.css">
+  <link rel="stylesheet" href="./css/console.css">
 </head>
 <body>
 <div id="app">
-    <menu-list class="menus"></menu-list>
-    <div class="blocks" >
-      <banner></banner>
-      <div id="container">
-        <router-view v-if="util.isRouteAlive"/>
-      </div>
-    </div>
+  <menu-list class="menus"></menu-list>
+  <div class="blocks">
+    <banner></banner>
+    <div id="container"><router-view v-if="util.isRouteAlive"/></div>
+  </div>
 </div>
-<script src="./js/vue.js"></script>
-<script src="./js/axios.min.js"></script>
-<script src="./js/common.js"></script>
-<script src="./js/echarts.js"></script>
-<!-- 引入组件库 -->
-<script src="./js/element.js"></script>
+<script src="/shared/js/vue.js"></script>
+<script src="/shared/js/axios.min.js"></script>
+<script src="/shared/js/common.js" data-timeout="3000"></script>
+<script src="/shared/js/echarts.js"></script>
+<script src="/shared/js/element.js"></script>
+<script src="/shared/js/crud.js"></script>
 <script src="./js/view-router.js"></script>
-<script src="./js/pages/menu.js?v=2.2"></script>
-<script src="./js/pages/banner.js?v=2.3"></script>
+<script src="./js/pages/layout.js"></script>
 <script src="./js/pages/index.js"></script>
-<script src="./js/pages/goods/category.js"></script>
-<script src="./js/pages/goods/list.js"></script>
-<script src="./js/pages/auth/menu.js"></script>
-<script src="./js/pages/auth/role.js"></script>
-<script src="./js/pages/auth/user.js"></script>
-<script src="./js/pages/class/student.js"></script>
-
+<script src="./js/pages/goods.js"></script>
+<script src="./js/pages/auth.js"></script>
+<script src="./js/pages/student.js"></script>
 <script>
   Vue.use(ViewRouter);
   const router = new ViewRouter({
-    // 添加路由关系
-    routes:[
-      { path:"/", component: Index},
-      { path:"/index", component: Index},
-      { path:"/goods/category", component: GoodsCategory},
-      { path:"/goods/list", component: GoodsList},
-      { path:"/auth/menu", component: AuthMenu},
-      { path:"/auth/role", component: AuthRole},
-      { path:"/auth/user", component: AuthUser},
-      { path:"/class/student", component: ClassStudent},
+    routes: [
+      { path: "/", component: Index }, { path: "/index", component: Index },
+      { path: "/goods/category", component: GoodsCategory }, { path: "/goods/list", component: GoodsList },
+      { path: "/auth/menu", component: AuthMenu }, { path: "/auth/role", component: AuthRole },
+      { path: "/auth/user", component: AuthUser }, { path: "/class/student", component: ClassStudent }
     ]
-  })
-  const app = new Vue({
-    router,
-    el: "#app",
-    data:{
-      util
-    }
-  })
+  });
+  new Vue({ router, el: "#app", data: { util } });
 </script>
 </body>
 </html>
