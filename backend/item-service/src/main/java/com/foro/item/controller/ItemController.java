@@ -39,6 +39,12 @@ public class ItemController {
         return itemService.queryItemByIds(ids);
     }
 
+    @ApiOperation("随机查询秒杀商品")
+    @GetMapping("/seckill/random")
+    public List<ItemDTO> queryRandomSeckillItems(@RequestParam(value = "limit", defaultValue = "20") int limit) {
+        return itemService.queryRandomSeckillItems(limit);
+    }
+
     @ApiOperation("根据id查询商品")
     @GetMapping("{id}")
     public ItemDTO queryItemById(@PathVariable("id") Long id) {
@@ -80,5 +86,11 @@ public class ItemController {
     @PutMapping("/stock/deduct")
     public void deductStock(@RequestBody List<OrderDetailDTO> items){
         itemService.deductStock(items);
+    }
+
+    @ApiOperation("恢复库存")
+    @PutMapping("/stock/recover")
+    public void recoverStock(@RequestBody OrderDetailDTO item) {
+        itemService.recoverStock(item);
     }
 }

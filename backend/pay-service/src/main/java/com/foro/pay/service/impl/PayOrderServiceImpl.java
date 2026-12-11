@@ -1,11 +1,13 @@
 package com.foro.pay.service.impl;
 
+import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import com.baomidou.mybatisplus.core.toolkit.StringUtils;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.foro.api.client.TradeClient;
 import com.foro.api.client.UserClient;
-import com.foro.common.exception.BizIllegalException;
+import com.foro.api.dto.OrderDTO;
+import com.foro.common.exception.BadRequestException;
 import com.foro.common.utils.BeanUtils;
 import com.foro.common.utils.UserContext;
 import com.foro.pay.domain.dto.PayApplyDTO;
@@ -14,6 +16,7 @@ import com.foro.pay.domain.po.PayOrder;
 import com.foro.pay.enums.PayStatus;
 import com.foro.pay.mapper.PayOrderMapper;
 import com.foro.pay.service.IPayOrderService;
+import feign.FeignException;
 import io.seata.spring.annotation.GlobalTransactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +46,8 @@ public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> i
 
     @Override
     public String applyPayOrder(PayApplyDTO applyDTO) {
+        OrderDTO order = queryAndCheckPendingOrder(applyDTO.getBizOrderNo());
+        applyDTO.setAmount(order.getTotalFee());
         // 1.幂等性校验
         PayOrder payOrder = checkIdempotent(applyDTO);
         // 2.返回结果
@@ -51,28 +56,85 @@ public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> i
 
     @Override
     @GlobalTransactional
-    public void tryPayOrderByBalance(PayOrderFormDTO payOrderFormDTO) {
+    public Long tryPayOrderByBalance(PayOrderFormDTO payOrderFormDTO) {
+        Long userId = UserContext.getUser();
+        if (userId == null) {
+            throw new BadRequestException("请先登录");
+        }
         // 1.查询支付单
         PayOrder po = getById(payOrderFormDTO.getId());
-        // 2.判断状态
-        if(!PayStatus.WAIT_BUYER_PAY.equalsValue(po.getStatus())){
-            // 订单不是未支付，状态异常
-            throw new BizIllegalException("交易已支付或关闭！");
+        if (po == null) {
+            throw new BadRequestException("支付单不存在");
         }
+        if (!userId.equals(po.getBizUserId())) {
+            throw new BadRequestException("无权支付该订单");
+        }
+        // 2.判断支付单与业务订单状态
+        if (!PayStatus.WAIT_BUYER_PAY.equalsValue(po.getStatus())) {
+            throw new BadRequestException("交易已支付或关闭！");
+        }
+        if (po.getPayOverTime() != null && LocalDateTime.now().isAfter(po.getPayOverTime())) {
+            throw new BadRequestException("支付已超时，请重新下单！");
+        }
+        queryAndCheckPendingOrder(po.getBizOrderNo());
         // 3.尝试扣减余额
-        userClient.deductMoney(payOrderFormDTO.getPw(), po.getAmount());
+        try {
+            userClient.deductMoney(payOrderFormDTO.getPw(), po.getAmount());
+        } catch (FeignException e) {
+            throw new BadRequestException(extractFeignMessage(e, "扣款失败，请检查支付密码或余额"), e);
+        }
         // 4.修改支付单状态
         boolean success = markPayOrderSuccess(payOrderFormDTO.getId(), LocalDateTime.now());
         if (!success) {
-            throw new BizIllegalException("交易已支付或关闭！");
+            throw new BadRequestException("交易已支付或关闭！");
         }
-        //5.修改订单状态
-//        tradeClient.updateOrderStatus(po.getBizOrderNo());
+        return po.getBizOrderNo();
+    }
+
+    @Override
+    public void notifyPaySuccess(Long bizOrderNo) {
+        if (bizOrderNo == null) {
+            return;
+        }
         try {
-            rabbitTemplate.convertAndSend("pay.direct", "pay.success", po.getBizOrderNo());
+            rabbitTemplate.convertAndSend("pay.direct", "pay.success", bizOrderNo);
         } catch (Exception e) {
-            log.error("发送支付状态通知失败，订单id：{}", po.getBizOrderNo(), e);
+            log.error("发送支付状态通知失败，订单id：{}", bizOrderNo, e);
         }
+    }
+
+    private OrderDTO queryAndCheckPendingOrder(Long bizOrderNo) {
+        Long userId = UserContext.getUser();
+        if (userId == null) {
+            throw new BadRequestException("请先登录");
+        }
+        OrderDTO order;
+        try {
+            order = tradeClient.queryOrderById(bizOrderNo);
+        } catch (FeignException e) {
+            throw new BadRequestException(extractFeignMessage(e, "订单不存在或无权操作"), e);
+        }
+        if (order == null || !userId.equals(order.getUserId())) {
+            throw new BadRequestException("订单不存在或不属于当前用户");
+        }
+        if (!Integer.valueOf(1).equals(order.getStatus())) {
+            throw new BadRequestException("订单已支付或已关闭，无法继续付款");
+        }
+        return order;
+    }
+
+    private String extractFeignMessage(FeignException e, String fallback) {
+        try {
+            String body = e.contentUTF8();
+            if (body != null && body.contains("\"msg\"")) {
+                String msg = JSONUtil.parseObj(body).getStr("msg");
+                if (msg != null && !msg.isBlank()) {
+                    return msg;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return fallback;
     }
 
     public boolean markPayOrderSuccess(Long id, LocalDateTime successTime) {
@@ -100,12 +162,12 @@ public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> i
         // 3.旧单已经存在，判断是否支付成功
         if (PayStatus.TRADE_SUCCESS.equalsValue(oldOrder.getStatus())) {
             // 已经支付成功，抛出异常
-            throw new BizIllegalException("订单已经支付！");
+            throw new BadRequestException("订单已经支付！");
         }
         // 4.旧单已经存在，判断是否已经关闭
         if (PayStatus.TRADE_CLOSED.equalsValue(oldOrder.getStatus())) {
             // 已经关闭，抛出异常
-            throw new BizIllegalException("订单已关闭");
+            throw new BadRequestException("订单已关闭");
         }
         // 5.旧单已经存在，判断支付渠道是否一致
         if (!StringUtils.equals(oldOrder.getPayChannelCode(), applyDTO.getPayChannelCode())) {
@@ -124,8 +186,8 @@ public class PayOrderServiceImpl extends ServiceImpl<PayOrderMapper, PayOrder> i
     private PayOrder buildPayOrder(PayApplyDTO payApplyDTO) {
         // 1.数据转换
         PayOrder payOrder = BeanUtils.toBean(payApplyDTO, PayOrder.class);
-        // 2.初始化数据
-        payOrder.setPayOverTime(LocalDateTime.now().plusMinutes(120L));
+        // 2.初始化数据（30 分钟有效）
+        payOrder.setPayOverTime(LocalDateTime.now().plusMinutes(30L));
         payOrder.setStatus(PayStatus.WAIT_BUYER_PAY.getValue());
         payOrder.setBizUserId(UserContext.getUser());
         return payOrder;

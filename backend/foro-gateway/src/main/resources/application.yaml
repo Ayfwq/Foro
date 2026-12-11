@@ -12,6 +12,7 @@ foro:
       - /users/login
       - /users/register
       - /items/**
+      - /seckill/sessions
       - /hi
       - /error
       - /favicon.ico

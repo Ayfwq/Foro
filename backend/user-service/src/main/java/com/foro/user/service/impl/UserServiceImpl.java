@@ -1,7 +1,7 @@
 package com.foro.user.service.impl;
 
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.foro.common.exception.BizIllegalException;
+import com.foro.common.exception.BadRequestException;
 import com.foro.common.utils.UserContext;
 import com.foro.user.config.JwtProperties;
 import com.foro.user.domain.dto.LoginFormDTO;
@@ -90,20 +90,24 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Transactional
     public void deductMoney(String pw, Integer totalFee) {
         log.info("开始扣款");
-
-        log.info("userId in service: {}", UserContext.getUser());
-        // 1.校验密码
-        User user = getById(UserContext.getUser());
-        if(user == null || !passwordEncoder.matches(pw, user.getPassword())){
-            // 密码错误
-            throw new BizIllegalException("用户密码错误");
+        Long userId = UserContext.getUser();
+        if (userId == null) {
+            throw new BadRequestException("请先登录");
+        }
+        if (totalFee == null || totalFee <= 0) {
+            throw new BadRequestException("扣款金额必须大于0");
+        }
+        log.info("userId in service: {}", userId);
+        // 1.校验密码（余额支付密码与登录密码一致）
+        User user = getById(userId);
+        if (user == null || pw == null || !passwordEncoder.matches(pw, user.getPassword())) {
+            throw new BadRequestException("用户密码错误");
         }
 
-        // 2.尝试扣款
-        try {
-            baseMapper.updateMoney(UserContext.getUser(), totalFee);
-        } catch (Exception e) {
-            throw new RuntimeException("扣款失败，可能是余额不足！", e);
+        // 2.尝试扣款（带余额充足原子校验）
+        int updated = baseMapper.updateMoney(userId, totalFee);
+        if (updated != 1) {
+            throw new BadRequestException("扣款失败，余额不足！");
         }
         log.info("扣款成功");
     }

@@ -24,6 +24,7 @@
       <nav class="f-header-nav">
         <a href="/">首页</a>
         <a href="/search.html">全部商品</a>
+        <a href="/orders.html">我的订单</a>
       </nav>
       <a class="f-cart-link" href="/cart.html">我的购物车</a>
     </div>
@@ -52,7 +53,7 @@
       <div class="f-cart-row" v-for="(c, i) in carts" :key="c.id">
         <label class="f-check" style="margin: 0">
           <input type="checkbox" v-model="selectedCarts" :value="c"
-                 :disabled="c.status !== 1 || c.stock <= c.num">
+                 :disabled="c.status !== 1 || c.stock < c.num">
         </label>
 
         <div class="f-cart-goods">
@@ -60,7 +61,7 @@
           <div style="min-width: 0">
             <p class="f-cart-name" v-text="c.name"></p>
             <div class="f-cart-spec">
-              <span v-for="(v, k) in JSON.parse(c.spec)" :key="k">{{ v }}</span>
+              <span v-for="(v, k) in parseSpec(c.spec)" :key="k">{{ v }}</span>
             </div>
           </div>
         </div>
@@ -116,7 +117,7 @@
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
+<script src="./js/top.js?v=2.5"></script>
 <script type="text/javascript">
   const cartVm = new Vue({
     el: "#cartApp",
@@ -211,6 +212,14 @@
       refreshSelectedCarts() {
         this.selectedCarts = this.carts.filter(c => c.status === 1 && c.stock >= c.num);
         this.enableCarts = this.selectedCarts;
+      },
+      parseSpec(str) {
+        if (!str) return {};
+        try {
+          return JSON.parse(str);
+        } catch (e) {
+          return {};
+        }
       }
     },
     watch: {

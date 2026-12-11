@@ -8,7 +8,7 @@
   <link rel="shortcut icon" href="./favicon.ico">
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link rel="stylesheet" href="./css/shop.css">
-  <link rel="stylesheet" href="./css/checkout.css">
+  <link rel="stylesheet" href="./css/checkout.css?v=2.5">
 </head>
 
 <body>
@@ -32,13 +32,14 @@
       <div class="c-pay-hd">
         <div class="c-pay-ok">✓</div>
         <div>
-          <h3>订单提交成功</h3>
-          <p>
+          <h3>{{ expired ? '订单已超时或关闭' : '订单提交成功' }}</h3>
+          <p v-if="!expired">
             订单号 {{ order.id }}，请在
             <b v-if="remainTime">{{ remainTime }}</b>
             <b v-else>30 分钟</b>
             内完成付款，超时订单将自动取消。
           </p>
+          <p v-else style="color:#b91c1c">订单号 {{ order.id }} 已超过 30 分钟支付时限或已关闭，请返回重新下单。</p>
         </div>
         <div class="c-pay-amount">
           应付金额
@@ -64,8 +65,8 @@
             </div>
           </div>
           <div class="c-qr-tip">
-            <h4>请使用{{ paymentTypes[tab - 1].label }}扫一扫</h4>
-            <p>扫描左侧二维码完成支付<br>支付完成后页面会自动跳转，请勿关闭</p>
+            <h4>{{ paymentTypes[tab - 1].label }}扫码支付暂未开通</h4>
+            <p>当前环境仅接入了「余额支付」通道<br>请点击上方「余额支付」标签页完成付款</p>
             <span class="c-qr-brand">坊市 Foro 安全支付</span>
           </div>
         </div>
@@ -76,7 +77,7 @@
         <div class="c-balance">
           <label for="payPassword">支付密码</label>
           <input id="payPassword" type="password" v-model="password" placeholder="请输入支付密码" autocomplete="off">
-          <button class="f-checkout" @click="payByBalance">确认支付</button>
+          <button class="f-checkout" @click="payByBalance" :disabled="expired">{{ expired ? '支付已超时' : '确认支付' }}</button>
         </div>
         <p style="margin-top:14px;font-size:12px;color:var(--ink3)">
           余额支付将从账户余额中直接扣减，支付成功后订单立即进入发货流程；如余额不足请改用扫码支付。
@@ -107,7 +108,7 @@
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
+<script src="./js/top.js?v=2.5"></script>
 <script src="./js/qrcode.min.js"></script>
 <script>
   let app = new Vue({
@@ -120,9 +121,16 @@
         tab: 3, // 标签页
         password: "", // 支付密码
         remainTime: "",
+        expired: false,
+        timerId: null,
+        timeoutId: null,
         user: null,
         payOrderNo: "", // 支付单号
       }
+    },
+    beforeDestroy() {
+      if (this.timerId) clearInterval(this.timerId);
+      if (this.timeoutId) clearTimeout(this.timeoutId);
     },
     created() {
       util.store.set("return-url", location.href);
@@ -131,27 +139,49 @@
       axios.get("/orders/" + util.getUrlParam("id"))
         .then(resp => {
           // 查询到订单了
-          this.order = resp;
-          this.tab = this.order.paymentType || 3;
+          this.order = resp || { id: "", totalFee: 0, paymentType: 3 };
+          if (this.order.status === 2) {
+            location.href = "/paysuccess.html?orderId=" + this.order.id;
+            return;
+          }
+          if (this.order.status && this.order.status !== 1) {
+            this.expired = true;
+            return;
+          }
+          this.tab = 3;
           // 创建支付单
           this.createPayOrder(this.order.id);
-          // 设置倒计时
-          const deadLine = new Date(this.order.createTime).getTime() + 1800000;
-          const tid = setInterval(() => {
-            const remainTime = deadLine - new Date().getTime();
-            if (remainTime <= 0) {
-              clearInterval(tid);
+          // 设置 30 分钟支付倒计时
+          const PAY_TIMEOUT_MS = 30 * 60 * 1000;
+          const createdAt = this.parseServerTime(this.order.createTime);
+          const deadLine = createdAt + PAY_TIMEOUT_MS;
+          const updateRemain = () => {
+            const remain = deadLine - Date.now();
+            if (remain <= 0) {
+              if (this.timerId) clearInterval(this.timerId);
               this.remainTime = "";
-              return;
+              this.expired = true;
+              return false;
             }
-            this.remainTime = Math.floor(remainTime / 60000) + "分" + Math.floor((remainTime % 60000) / 1000) + "秒";
-          }, 1000);
-          setTimeout(() => {
-            // 清除倒计时
-            clearInterval(tid)
-            // 跳转到失败页
+            const mins = Math.floor(remain / 60000);
+            const secs = String(Math.floor((remain % 60000) / 1000)).padStart(2, "0");
+            this.remainTime = mins + "分" + secs + "秒";
+            return true;
+          };
+          if (!updateRemain()) {
             alert("支付超时！");
-          }, Math.max(deadLine - new Date().getTime(), 0))
+            return;
+          }
+          this.timerId = setInterval(() => {
+            updateRemain();
+          }, 1000);
+          const delayMs = Math.max(deadLine - Date.now(), 0);
+          this.timeoutId = setTimeout(() => {
+            if (this.timerId) clearInterval(this.timerId);
+            this.remainTime = "";
+            this.expired = true;
+            alert("支付超时！");
+          }, delayMs);
         })
         .catch(err => console.log(err));
     },
@@ -162,52 +192,40 @@
       }
     },
     methods: {
+      parseServerTime(val) {
+        if (!val) return Date.now();
+        if (typeof val === "number") return val;
+        if (Array.isArray(val)) {
+          return new Date(val[0], (val[1] || 1) - 1, val[2] || 1, val[3] || 0, val[4] || 0, val[5] || 0).getTime();
+        }
+        const normalized = String(val).trim().replace(" ", "T");
+        const parsed = new Date(normalized).getTime();
+        return isNaN(parsed) ? Date.now() : parsed;
+      },
       createPayOrder(id) {
-        if (!id) return;
+        if (!id || this.tab !== 3) return;
         axios.post("/pay-orders",
           {
             bizOrderNo: id,
             amount: this.order.totalFee,
-            payType: this.tab === 3 ? 5 : 4,
+            payType: 5,
             orderInfo: "坊市 Foro商品",
-            payChannelCode: this.paymentTypes[this.tab - 1].value
+            payChannelCode: "balance"
           },
           {
             transformResponse: data => data
           }
         ).then(resp => {
-            // 判断支付方式
-            if (this.tab === 3) {
-              // 余额支付，保存交易单号即可
-              this.payOrderNo = resp;
-              return;
-            }
-            // 扫描支付，生成二维码
-            const box = document.getElementById("qrImage");
-            if (box) {
-              box.innerHTML = "";
-              new QRCode(box, {
-                text: resp,
-                width: 172,
-                height: 172,
-                colorDark: "#0f172a",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H
-              });
-            }
-            // 开启定时任务，查询付款状态
-            const taskId = setInterval(() => {
-              this.queryOrderStatus(taskId);
-            }, 3000);
-            // 同时设置一个定时任务，5分钟后，去微信主动查询支付结果，如果依然失败，终止查询，认为付款失败
-            setTimeout(() => {
-              // 清除之前的定时任务
-              clearInterval(taskId);
-              // 主动查询支付状态
-              this.queryPayStatus();
-            }, 300000)
-          })
-          .catch(err => console.log(err));
+          this.payOrderNo = resp;
+        }).catch(err => {
+          console.log(err);
+          let msg = "创建支付单失败，请刷新重试";
+          try {
+            const data = typeof err.response.data === "string" ? JSON.parse(err.response.data) : err.response.data;
+            if (data && data.msg) msg = data.msg;
+          } catch (e) {}
+          alert(msg);
+        });
       },
       queryOrderStatus(taskId) {
         axios.get("/order/status/" + this.order.id)
@@ -246,8 +264,16 @@
           })
       },
       payByBalance() {
+        if (this.expired) {
+          alert("订单已支付超时，请返回重新下单");
+          return;
+        }
         if (!this.payOrderNo) {
-          alert("交易单号为空")
+          alert("交易单号为空，请刷新页面重试")
+          return;
+        }
+        if (!this.password) {
+          alert("请输入支付密码（与登录密码相同）")
           return;
         }
         axios.post("/pay-orders/" + this.payOrderNo,
@@ -260,7 +286,12 @@
           })
           .catch(err => {
             console.log(err)
-            alert("支付失败，请重试！")
+            let msg = "支付失败，请重试！";
+            try {
+              const data = typeof err.response.data === "string" ? JSON.parse(err.response.data) : err.response.data;
+              if (data && data.msg) msg = data.msg;
+            } catch (e) {}
+            alert(msg);
           })
       }
     }

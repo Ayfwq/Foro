@@ -34,6 +34,7 @@
       <nav class="f-header-nav">
         <a href="/">首页</a>
         <a href="/search.html">全部商品</a>
+        <a href="/orders.html">我的订单</a>
       </nav>
 
       <a class="f-cart-link" href="/cart.html">我的购物车</a>
@@ -132,7 +133,7 @@
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="js/common.js"></script>
-<script src="js/top.js"></script>
+<script src="js/top.js?v=2.5"></script>
 
 <script>
   let app = new Vue({
@@ -397,7 +398,9 @@
         param.itemId = id;
         param.num = 1;
         if (!util.isLogin()) {
-          location.href = "/login.html"
+          util.store.set("return-url", location.href);
+          location.href = "/login.html";
+          return;
         }
         axios.post("/carts", param)
           .then(resp => {

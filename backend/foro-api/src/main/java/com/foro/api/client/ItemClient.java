@@ -18,8 +18,14 @@ public interface ItemClient {
     @GetMapping("/items")
     List<ItemDTO> queryItemByIds(@RequestParam("ids") Collection<Long> ids);
 
+    @GetMapping("/items/seckill/random")
+    List<ItemDTO> queryRandomSeckillItems(@RequestParam("limit") int limit);
+
     @PutMapping("/items/stock/deduct")
     void deductStock(List<OrderDetailDTO> detailDTOS);
+
+    @PutMapping("/items/stock/recover")
+    void recoverStock(OrderDetailDTO detailDTO);
 
     @PutMapping("/items")
     void recoverItem(@RequestBody ItemDTO item);

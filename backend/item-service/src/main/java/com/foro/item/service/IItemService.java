@@ -20,5 +20,9 @@ public interface IItemService extends IService<Item> {
 
     void deductStock(List<OrderDetailDTO> items);
 
+    void recoverStock(OrderDetailDTO item);
+
     List<ItemDTO> queryItemByIds(Collection<Long> ids);
+
+    List<ItemDTO> queryRandomSeckillItems(int limit);
 }

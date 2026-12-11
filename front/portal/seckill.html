@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>限时秒杀 · 坊市 Foro</title>
+  <link rel="shortcut icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./css/shop.css">
+  <link rel="stylesheet" href="./css/seckill.css?v=2.5">
+</head>
+
+<body>
+<div id="seckillApp">
+  <top></top>
+
+  <header class="f-header sk-header">
+    <div class="f-wrap">
+      <a class="sk-brand" href="/">
+        <img src="./img/logo.svg" alt="坊市 Foro">
+        <span>限时秒杀</span>
+      </a>
+      <nav class="sk-nav">
+        <a href="/">首页</a>
+        <a href="/search.html">全部商品</a>
+        <a class="is-active" href="/seckill.html">限时秒杀</a>
+        <a href="/orders.html">我的订单</a>
+        <a href="/cart.html">购物车</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="f-wrap sk-main">
+    <section class="sk-hero">
+      <div class="sk-kicker"><i></i> FORO DAILY FLASH</div>
+      <h1>每日限时秒杀</h1>
+      <p>每日 5 场各随机精选 20 件不同在售商品，每场每件限量 10 件，秒杀价为日常售价的 9 折。</p>
+      <div class="sk-hours">
+        <span v-for="time in times" :key="time">{{ time }}</span>
+      </div>
+    </section>
+
+    <div class="sk-section-head">
+      <div>
+        <h2>今日场次</h2>
+        <p>每场开抢后 1 小时内有效，每位用户每天限购 1 件</p>
+      </div>
+      <button class="sk-refresh" type="button" @click="loadSessions" :disabled="loading">
+        {{ loading ? "正在刷新…" : "刷新库存" }}
+      </button>
+    </div>
+
+    <div class="sk-times" v-if="sessions.length">
+      <button class="sk-time" type="button" v-for="session in sessions" :key="session.time"
+              :class="{ 'is-active': session.time === selectedTime }"
+              @click="selectedTime = session.time">
+        <span>
+          <b>{{ session.time }}</b>
+          <small>{{ sessionStatus(session.status) }}</small>
+        </span>
+        <span class="sk-status">{{ session.status === "ONGOING" ? "进行中" : session.status === "WAITING" ? "即将开抢" : "已结束" }}</span>
+      </button>
+    </div>
+
+    <div class="sk-alert" v-if="error">{{ error }}</div>
+
+    <div class="sk-section-head" v-if="selectedSession">
+      <div>
+        <h2>{{ selectedSession.time }} 场 · 今日精选</h2>
+        <p>共 {{ products.length }} 件商品，当前场次库存独立计算</p>
+      </div>
+    </div>
+
+    <section class="f-grid">
+      <article class="f-card" v-for="item in products" :key="item.id">
+        <div class="f-card-media" @click="handleCardClick(item)">
+          <img :src="item.image || './img/logo.svg'" alt="" @error="onImgError">
+          <span class="f-badge sk-badge">限时9折</span>
+        </div>
+        <div class="f-card-body">
+          <div class="f-card-price">
+            <span class="f-cur">¥</span>
+            <span class="f-num">{{ money(item.salePrice) }}</span>
+            <span class="sk-old-price">¥{{ money(item.originalPrice) }}</span>
+          </div>
+          <h3 class="f-card-title" :title="item.name" @click="handleCardClick(item)">{{ item.name }}</h3>
+          <div class="f-card-meta">
+            <span>仅剩 <i>{{ item.stock }}</i> 件</span>
+            <span>限量 <i>10</i> 件</span>
+          </div>
+          <div class="f-card-actions">
+            <button class="f-btn f-btn-ghost" type="button" @click="add2Cart(item)">加入购物车</button>
+            <button class="f-btn f-btn-primary sk-buy-btn" type="button" :disabled="!canBuy(item)" @click="openOrder(item)">
+              {{ buyLabel(item) }}
+            </button>
+          </div>
+        </div>
+      </article>
+      <div class="sk-empty" v-if="!loading && products.length === 0">
+        {{ selectedSession ? "本场暂时没有可展示的秒杀商品" : "正在载入秒杀场次…" }}
+      </div>
+    </section>
+  </main>
+
+  <footer class="f-footer">
+    <div class="f-wrap">
+      <span>坊市 Foro · 每日好物限时开抢</span>
+      <span>秒杀时间按北京时间计算</span>
+    </div>
+  </footer>
+
+  <div class="sk-modal-backdrop" v-cloak v-if="orderItem" @click.self="orderItem = null">
+    <section class="sk-modal" role="dialog" aria-modal="true" aria-labelledby="skOrderTitle">
+      <h2 id="skOrderTitle">确认秒杀订单</h2>
+      <p>{{ orderItem.name }} · 秒杀价 ¥{{ money(orderItem.salePrice) }}</p>
+      <div class="sk-form-row">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+          <label for="skAddress" style="margin:0">收货地址</label>
+          <a href="javascript:void(0)" @click="showAddrForm = !showAddrForm" style="font-size:12px;color:var(--brand-d)">{{ showAddrForm ? '收起' : '+ 新增收货地址' }}</a>
+        </div>
+        <select id="skAddress" v-model="selectedAddressId" v-if="addresses.length">
+          <option :value="null" disabled>请选择收货地址</option>
+          <option v-for="address in addresses" :key="address.id" :value="address.id">
+            {{ address.contact }} {{ address.mobile }} · {{ address.province }}{{ address.city }}{{ address.town }}{{ address.street }}
+          </option>
+        </select>
+        <div v-else style="font-size:12px;color:#b91c1c;padding:6px 0">暂无收货地址，请先新增收货地址</div>
+      </div>
+      <div v-if="showAddrForm" class="sk-addr-box">
+        <div class="sk-addr-row2">
+          <input class="sk-input" v-model.trim="addrForm.contact" placeholder="收件人姓名 *" maxlength="32">
+          <input class="sk-input" v-model.trim="addrForm.mobile" placeholder="11位手机号 *" maxlength="11" inputmode="numeric">
+        </div>
+        <div class="sk-addr-region">
+          <input class="sk-input" v-model.trim="addrForm.province" placeholder="省/直辖市 *" maxlength="10">
+          <input class="sk-input" v-model.trim="addrForm.city" placeholder="市 *" maxlength="10">
+          <input class="sk-input" v-model.trim="addrForm.town" placeholder="区/县 *" maxlength="10">
+        </div>
+        <input class="sk-input" v-model.trim="addrForm.street" placeholder="详细街道地址 *" maxlength="255">
+        <input class="sk-input" v-model.trim="addrForm.notes" placeholder="地址备注（选填，如 家 / 公司）" maxlength="32">
+        <div v-if="addrError" class="sk-addr-err">{{ addrError }}</div>
+        <button type="button" class="sk-addr-save" @click="saveAddress" :disabled="savingAddr">{{ savingAddr ? '保存中…' : '保存收货地址' }}</button>
+      </div>
+      <div class="sk-form-row">
+        <label for="skPayment">支付方式</label>
+        <select id="skPayment" v-model.number="paymentType">
+          <option :value="3">余额支付（推荐）</option>
+          <option :value="1" disabled>支付宝（暂未开通）</option>
+          <option :value="2" disabled>微信（暂未开通）</option>
+        </select>
+      </div>
+      <div class="sk-modal-actions">
+        <button type="button" @click="orderItem = null">再看看</button>
+        <button class="sk-confirm" type="button" @click="submitOrder" :disabled="submitting || !selectedAddressId">
+          {{ submitting ? "正在提交…" : "确认下单" }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="sk-message" v-if="message">{{ message }}</div>
+</div>
+
+<script src="./js/vue.js"></script>
+<script src="./js/axios.min.js"></script>
+<script src="./js/common.js"></script>
+<script src="./js/top.js?v=2.5"></script>
+<script>
+  new Vue({
+    el: "#seckillApp",
+    data() {
+      return {
+        util,
+        times: ["08:00", "12:00", "18:00", "20:00", "22:00"],
+        sessions: [],
+        selectedTime: "",
+        addresses: [],
+        selectedAddressId: null,
+        orderItem: null,
+        paymentType: 3,
+        loading: false,
+        submitting: false,
+        showAddrForm: false,
+        savingAddr: false,
+        addrError: "",
+        addrForm: { contact: "", mobile: "", province: "", city: "", town: "", street: "", notes: "", isDefault: 1 },
+        error: "",
+        message: "",
+        refreshTimer: null
+      }
+    },
+    computed: {
+      selectedSession() {
+        return this.sessions.find(session => session.time === this.selectedTime) || null;
+      },
+      products() {
+        return this.selectedSession ? this.selectedSession.products || [] : [];
+      }
+    },
+    created() {
+      this.loadSessions();
+      if (util.isLogin()) this.loadAddresses();
+      this.refreshTimer = setInterval(() => this.loadSessions(), 20000);
+    },
+    beforeDestroy() {
+      clearInterval(this.refreshTimer);
+    },
+    methods: {
+      loadSessions() {
+        this.loading = true;
+        axios.get("/seckill/sessions")
+          .then(sessions => {
+            this.sessions = sessions || [];
+            if (!this.selectedTime || !this.sessions.some(session => session.time === this.selectedTime)) {
+              const current = this.sessions.find(session => session.status === "ONGOING");
+              const upcoming = this.sessions.find(session => session.status === "WAITING");
+              this.selectedTime = (current || upcoming || this.sessions[0] || {}).time || "";
+            }
+            this.error = "";
+          })
+          .catch(error => {
+            this.error = error.response && error.response.data && error.response.data.msg
+              ? error.response.data.msg : "秒杀场次暂时无法载入，请稍后重试";
+          })
+          .finally(() => {
+            this.loading = false;
+          });
+      },
+      loadAddresses() {
+        axios.get("/addresses")
+          .then(addresses => {
+            this.addresses = addresses || [];
+            const defaultAddress = this.addresses.find(address => address.isDefault == 1) || this.addresses[0];
+            this.selectedAddressId = defaultAddress ? defaultAddress.id : null;
+          })
+          .catch(() => {
+            this.addresses = [];
+          });
+      },
+      saveAddress() {
+        this.addrError = "";
+        if (!this.addrForm.contact || !this.addrForm.mobile || !this.addrForm.province || !this.addrForm.city || !this.addrForm.town || !this.addrForm.street) {
+          this.addrError = "请填写完整的收货地址信息";
+          return;
+        }
+        if (!/^1\d{10}$/.test(this.addrForm.mobile)) {
+          this.addrError = "请输入正确的 11 位手机号码";
+          return;
+        }
+        this.savingAddr = true;
+        axios.post("/addresses", this.addrForm)
+          .then(saved => {
+            this.showAddrForm = false;
+            this.addrForm = { contact: "", mobile: "", province: "", city: "", town: "", street: "", notes: "", isDefault: 0 };
+            if (saved && saved.id) {
+              this.addresses.push(saved);
+              this.selectedAddressId = saved.id;
+            } else {
+              this.loadAddresses();
+            }
+            this.notify("收货地址已保存");
+          })
+          .catch(error => {
+            this.addrError = error.response && error.response.data && error.response.data.msg
+              ? error.response.data.msg : "保存收货地址失败，请检查输入格式";
+          })
+          .finally(() => {
+            this.savingAddr = false;
+          });
+      },
+      sessionStatus(status) {
+        if (status === "ONGOING") return "本场正在限时抢购";
+        if (status === "WAITING") return "开抢后 1 小时内有效";
+        return "本场秒杀已结束";
+      },
+      canBuy(item) {
+        return this.selectedSession && this.selectedSession.status === "ONGOING" && item.stock > 0 && !this.submitting;
+      },
+      buyLabel(item) {
+        if (!this.selectedSession || this.selectedSession.status === "WAITING") return "等待开抢";
+        if (this.selectedSession.status === "ENDED") return "本场已结束";
+        return item.stock > 0 ? "立即抢购" : "已售罄";
+      },
+      stockLabel(item) {
+        return item.stock > 0 ? "仅剩 " + item.stock + " 件" : "库存已售罄";
+      },
+      money(price) {
+        return util.formatPrice(price);
+      },
+      onImgError(e) {
+        e.target.onerror = null;
+        e.target.src = "./img/logo.svg";
+      },
+      handleCardClick(item) {
+        if (this.canBuy(item)) {
+          this.openOrder(item);
+          return;
+        }
+        location.href = "/order-confirm.html?id=" + item.id;
+      },
+      add2Cart(item) {
+        if (!util.isLogin()) {
+          util.store.set("return-url", location.href);
+          location.href = "/login.html";
+          return;
+        }
+        axios.post("/carts", { itemId: item.id, num: 1 })
+          .then(() => {
+            location.href = "/cart.html";
+          })
+          .catch(error => {
+            this.notify(error.response && error.response.data && error.response.data.msg
+              ? error.response.data.msg : "加入购物车失败");
+          });
+      },
+      openOrder(item) {
+        this.addrError = "";
+        if (!util.isLogin()) {
+          util.store.set("return-url", location.href);
+          location.href = "/login.html";
+          return;
+        }
+        if (this.addresses.length === 0) {
+          axios.get("/addresses")
+            .then(addresses => {
+              this.addresses = addresses || [];
+              if (!this.addresses.length) {
+                this.selectedAddressId = null;
+                this.showAddrForm = true;
+                this.orderItem = item;
+                return;
+              }
+              const defaultAddress = this.addresses.find(address => address.isDefault == 1) || this.addresses[0];
+              this.selectedAddressId = defaultAddress.id;
+              this.showAddrForm = false;
+              this.orderItem = item;
+            })
+            .catch(() => this.notify("暂时无法读取收货地址，请稍后重试"));
+          return;
+        }
+        this.showAddrForm = false;
+        this.orderItem = item;
+      },
+      submitOrder() {
+        if (!this.orderItem || !this.selectedAddressId) return;
+        this.submitting = true;
+        axios.post("/seckill/orders", {
+          itemId: this.orderItem.id,
+          time: this.selectedTime,
+          addressId: this.selectedAddressId,
+          paymentType: this.paymentType
+        })
+          .then(orderId => {
+            location.href = "/pay.html?id=" + orderId;
+          })
+          .catch(error => {
+            this.orderItem = null;
+            this.notify(error.response && error.response.data && error.response.data.msg
+              ? error.response.data.msg : "秒杀下单失败，请刷新库存后重试");
+            this.loadSessions();
+          })
+          .finally(() => {
+            this.submitting = false;
+          });
+      },
+      notify(message) {
+        this.message = message;
+        setTimeout(() => {
+          if (this.message === message) this.message = "";
+        }, 3500);
+      }
+    }
+  });
+</script>
+</body>
+
+</html>

@@ -2,6 +2,7 @@ package com.foro.api.client.fallback;
 
 import com.foro.api.client.PayClient;
 import com.foro.api.dto.PayOrderDTO;
+import com.foro.common.exception.BizIllegalException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cloud.openfeign.FallbackFactory;
 
@@ -12,7 +13,8 @@ public class PayClientFallback implements FallbackFactory<PayClient> {
         return new PayClient() {
             @Override
             public PayOrderDTO queryPayOrderByBizOrderNo(Long id) {
-                return null;
+                log.error("远程调用PayClient#queryPayOrderByBizOrderNo失败，订单id：{}", id, cause);
+                throw new BizIllegalException("查询支付单异常", cause);
             }
         };
     }

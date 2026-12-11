@@ -1,0 +1,21 @@
+package com.foro.trade.service;
+
+import com.foro.trade.domain.dto.SeckillOrderFormDTO;
+import com.foro.trade.domain.dto.SeckillSessionDTO;
+
+import java.util.List;
+
+/**
+ * 供 Controller 调用的秒杀业务接口。
+ */
+public interface ISeckillService {
+    /**
+     * 按北京时间查询今日五个场次，补齐未初始化的场次，并返回商品与实时库存。
+     */
+    List<SeckillSessionDTO> getTodaySessions();
+
+    /**
+     * 校验用户、场次和商品，先在 Redis 预占，再调用订单服务创建订单；下单异常时尝试释放预占。
+     */
+    Long createOrder(SeckillOrderFormDTO form);
+}

@@ -10,7 +10,9 @@ const topApp = {
         <li v-if="user"><a href="#" @click.prevent="util.logout()">退出登录</a></li>
       </ul>
       <ul class="f-links">
+        <li><a href="/orders.html">我的订单</a></li>
         <li><a href="/cart.html">我的购物车</a></li>
+        <li><a href="/seckill.html">限时秒杀</a></li>
         <li><a href="/search.html">全部商品</a></li>
         <li><a href="http://localhost:18082" target="_blank">运营控制台 ↗</a></li>
         <li><a href="http://localhost:18081/items.html" target="_blank">商品管理 ↗</a></li>

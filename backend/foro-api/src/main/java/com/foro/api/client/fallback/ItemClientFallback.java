@@ -24,6 +24,11 @@ public class ItemClientFallback implements FallbackFactory<ItemClient> {
             }
 
             @Override
+            public List<ItemDTO> queryRandomSeckillItems(int limit) {
+                throw new BizIllegalException(cause);
+            }
+
+            @Override
             public void deductStock(List<OrderDetailDTO> items) {
                 // 库存扣减业务需要触发事务回滚，查询失败，抛出异常
                 throw new BizIllegalException(cause);
@@ -32,6 +37,11 @@ public class ItemClientFallback implements FallbackFactory<ItemClient> {
             @Override
             public void recoverItem(ItemDTO item) {
                 log.error("远程调用recoverItem方法出现异常，参数：{}", item, cause);
+            }
+
+            @Override
+            public void recoverStock(OrderDetailDTO item) {
+                throw new BizIllegalException(cause);
             }
         };
     }

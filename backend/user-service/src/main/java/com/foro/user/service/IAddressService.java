@@ -1,6 +1,7 @@
 package com.foro.user.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.foro.user.domain.dto.AddressDTO;
 import com.foro.user.domain.po.Address;
 
 /**
@@ -13,4 +14,5 @@ import com.foro.user.domain.po.Address;
  */
 public interface IAddressService extends IService<Address> {
 
+    AddressDTO saveAddress(AddressDTO addressDTO);
 }

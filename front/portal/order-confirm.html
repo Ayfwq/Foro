@@ -8,7 +8,7 @@
   <link rel="shortcut icon" href="./favicon.ico">
   <link rel="icon" type="image/x-icon" href="./favicon.ico">
   <link rel="stylesheet" href="./css/shop.css">
-  <link rel="stylesheet" href="./css/checkout.css">
+  <link rel="stylesheet" href="./css/checkout.css?v=2.5">
 </head>
 
 <body>
@@ -33,7 +33,7 @@
       <div class="c-panel-hd">
         收件人信息
         <span>请选择收货地址</span>
-        <span class="c-hd-act">新增收货地址</span>
+        <span class="c-hd-act" @click="openAddrModal">+ 新增收货地址</span>
       </div>
       <div class="c-panel-bd">
         <div class="c-addrs">
@@ -47,10 +47,12 @@
             <div class="c-addr-text">
               {{ addr.province }}{{ addr.city }}{{ addr.town }}{{ addr.street }}
             </div>
-            <span class="c-addr-def" v-if="addr.isDefault">默认地址</span>
+            <span class="c-addr-def" v-if="addr.isDefault == 1">默认地址</span>
           </div>
         </div>
-        <div class="f-empty" v-if="addressList.length === 0" style="padding:36px 0">暂无收货地址</div>
+        <div class="f-empty" v-if="addressList.length === 0" style="padding:36px 0">
+          暂无收货地址，<a href="javascript:void(0)" @click="openAddrModal" style="color:var(--brand-d);text-decoration:underline">立即新增收货地址</a>
+        </div>
       </div>
     </section>
 
@@ -103,12 +105,61 @@
       <span>本页面为课程演示项目</span>
     </div>
   </footer>
+
+  <div v-if="showAddrModal" v-cloak class="c-modal-mask" @click.self="closeAddrModal">
+    <section class="c-modal" role="dialog" aria-modal="true" aria-labelledby="cAddrModalTitle">
+      <div class="c-modal-hd">
+        <div>
+          <h3 id="cAddrModalTitle" class="c-modal-title">新增收货地址</h3>
+          <p class="c-modal-sub">填写收件人与配送信息，保存后将自动选中该地址</p>
+        </div>
+        <button type="button" class="c-modal-close" aria-label="关闭" @click="closeAddrModal">&times;</button>
+      </div>
+      <div class="c-modal-bd">
+        <div class="c-form-row2">
+          <div class="c-field">
+            <label class="c-field-label" for="addrContact">收件人<span class="c-req">*</span></label>
+            <input id="addrContact" class="c-input" v-model.trim="addrForm.contact" placeholder="如：张三" maxlength="32">
+          </div>
+          <div class="c-field">
+            <label class="c-field-label" for="addrMobile">手机号码<span class="c-req">*</span></label>
+            <input id="addrMobile" class="c-input" v-model.trim="addrForm.mobile" placeholder="11位手机号" maxlength="11" inputmode="numeric">
+          </div>
+        </div>
+        <div class="c-field">
+          <label class="c-field-label">所在地区<span class="c-req">*</span></label>
+          <div class="c-region-grid">
+            <input class="c-input" v-model.trim="addrForm.province" placeholder="省 / 直辖市" maxlength="10">
+            <input class="c-input" v-model.trim="addrForm.city" placeholder="市" maxlength="10">
+            <input class="c-input" v-model.trim="addrForm.town" placeholder="区 / 县" maxlength="10">
+          </div>
+        </div>
+        <div class="c-field">
+          <label class="c-field-label" for="addrStreet">详细地址<span class="c-req">*</span></label>
+          <input id="addrStreet" class="c-input" v-model.trim="addrForm.street" placeholder="街道、小区、楼栋及门牌号" maxlength="255">
+        </div>
+        <div class="c-field">
+          <label class="c-field-label" for="addrNotes">地址标签（选填）</label>
+          <input id="addrNotes" class="c-input" v-model.trim="addrForm.notes" placeholder="如：家 / 公司 / 驿站" maxlength="32">
+        </div>
+        <label class="c-check-row">
+          <input type="checkbox" v-model="addrForm.isDefault" :true-value="1" :false-value="0">
+          <span>设为默认收货地址</span>
+        </label>
+        <div v-if="addrError" class="c-modal-err">{{ addrError }}</div>
+      </div>
+      <div class="c-modal-ft">
+        <button type="button" class="c-btn-ghost" @click="closeAddrModal">取消</button>
+        <button type="button" class="c-btn-primary" @click="saveAddr" :disabled="savingAddr">{{ savingAddr ? '保存中…' : '保存地址' }}</button>
+      </div>
+    </section>
+  </div>
 </div>
 
 <script src="./js/vue.js"></script>
 <script src="./js/axios.min.js"></script>
 <script src="./js/common.js"></script>
-<script src="./js/top.js"></script>
+<script src="./js/top.js?v=2.5"></script>
 <script>
   let orderApp = new Vue({
     el: "#orderApp",
@@ -118,18 +169,25 @@
         paymentTypes: ["支付宝支付", "微信支付", "扣减余额"],
         addressList: [], // 地址列表
         items: [], // 商品信息
+        fromCart: true,
         params: {
           details: [],
           paymentType: 3, // 支付方式
           addressId: null, // 收货地址的id
+          clearCart: true
         },
         user: null,
+        showAddrModal: false,
+        savingAddr: false,
+        addrError: "",
+        addrForm: { contact: "", mobile: "", province: "", city: "", town: "", street: "", notes: "", isDefault: 1 }
       }
     },
     created() {
       util.store.set("return-url", location.href);
       if (!util.isLogin()) {
-        util.store.set("user-info", { id: 1, username: "长安贵客", balance: 100000 });
+        location.href = "/login.html";
+        return;
       }
       this.user = util.store.get("user-info");
       // 查询商品
@@ -138,43 +196,89 @@
     },
     methods: {
       getItem() {
-        this.items = util.store.get("selectedCarts") || [];
-        if (this.items.length === 0) {
-          this.items = [
-            { id: 1, name: "皮质手提包 通勤大容量 带零钱包", price: 39900, num: 1, image: "./img/like_01.png", spec: "{\"颜色\": \"经典黑\"}" }
-          ];
+        const directId = util.getUrlParam("id");
+        if (directId) {
+          this.fromCart = false;
+          this.params.clearCart = false;
+          axios.get("/items/" + directId)
+            .then(item => {
+              if (!item || !item.id) {
+                alert("商品不存在");
+                return;
+              }
+              this.items = [{
+                ...item,
+                itemId: item.id,
+                num: 1
+              }];
+            })
+            .catch(err => {
+              console.log(err);
+              alert("加载商品信息失败，请返回重试");
+            });
+          return;
         }
+        this.fromCart = true;
+        this.params.clearCart = true;
+        this.items = util.store.get("selectedCarts") || [];
       },
-      getAddress() {
+      getAddress(preferredId) {
         // 根据用户id查询地址列表
         axios.get("/addresses")
           .then(resp => {
-            if (resp && resp.length > 0) {
-              this.addressList = resp;
-            } else {
-              this.fallbackAddress();
+            this.addressList = resp || [];
+            if (preferredId && this.addressList.some(a => a.id == preferredId)) {
+              this.params.addressId = preferredId;
+              return;
             }
             this.initAddressId();
           })
           .catch(err => {
             console.log(err);
-            this.fallbackAddress();
+            this.addressList = [];
             this.initAddressId();
           })
-      },
-      fallbackAddress() {
-        this.addressList = [
-          { "id": 61, "userId": 2, "contact": "李佳星", "mobile": "13301212233", "province": "上海", "city": "上海", "town": "浦东新区", "street": "航头镇航头路", "isDefault": true },
-          { "id": 63, "userId": 2, "contact": "李小龙", "mobile": "13301212233", "province": "广东", "city": "佛山", "town": "永春", "street": "永春武馆", "isDefault": false },
-        ];
       },
       initAddressId() {
         if (this.addressList.length === 0) {
           this.params.addressId = null;
           return;
         }
-        const def = this.addressList.find(a => a.isDefault);
+        const def = this.addressList.find(a => a.isDefault == 1);
         this.params.addressId = (def || this.addressList[0]).id;
+      },
+      openAddrModal() {
+        this.addrError = "";
+        this.addrForm = { contact: "", mobile: "", province: "", city: "", town: "", street: "", notes: "", isDefault: this.addressList.length === 0 ? 1 : 0 };
+        this.showAddrModal = true;
+      },
+      closeAddrModal() {
+        if (this.savingAddr) return;
+        this.addrError = "";
+        this.showAddrModal = false;
+      },
+      saveAddr() {
+        this.addrError = "";
+        if (!this.addrForm.contact || !this.addrForm.mobile || !this.addrForm.province || !this.addrForm.city || !this.addrForm.town || !this.addrForm.street) {
+          this.addrError = "请完整填写收件人、手机号、省市区及详细地址";
+          return;
+        }
+        if (!/^1\d{10}$/.test(this.addrForm.mobile)) {
+          this.addrError = "请输入正确的 11 位手机号码";
+          return;
+        }
+        this.savingAddr = true;
+        axios.post("/addresses", this.addrForm)
+          .then(saved => {
+            this.showAddrModal = false;
+            this.getAddress(saved && saved.id);
+          })
+          .catch(err => {
+            this.addrError = (err.response && err.response.data && err.response.data.msg) || "保存地址失败，请检查输入格式";
+          })
+          .finally(() => {
+            this.savingAddr = false;
+          });
       },
       toPay() {
         if (this.items.length === 0) {
@@ -182,33 +286,38 @@
           return;
         }
         if (!this.params.addressId) {
-          alert("请选择收货地址");
+          alert("请先新增并选择收货地址");
           return;
         }
         // 发送ajax请求到微服务执行：下单、扣库存
         let details = [];
-        this.items.forEach(({ itemId, num }) => {
-          details.push({ itemId, num })
+        this.items.forEach(item => {
+          details.push({ itemId: item.itemId || item.id, num: item.num || 1 })
         });
         this.params.details = details;
+        this.params.clearCart = this.fromCart;
         axios.post("/orders", this.params)
           .then(resp => {
             // 获取订单id
             let orderId = resp;
+            if (this.fromCart) {
+              util.store.del("selectedCarts");
+            }
             // 跳转到支付页面
             location.href = "/pay.html?id=" + orderId
           })
           .catch(err => {
-            alert("下单失败，请重试！")
+            alert((err.response && err.response.data && err.response.data.msg) || "下单失败，请重试！")
             console.log(err)
           });
       },
       handleMobile(mobile) {
         if (!mobile) return "";
-        return mobile.substring(0, 4) + "****" + mobile.substring(8, 11)
+        if (mobile.length < 11) return mobile;
+        return mobile.substring(0, 3) + "****" + mobile.substring(7, 11)
       },
       incNum(item) {
-        if (item.num < item.stock) {
+        if (!item.stock || item.num < item.stock) {
           item.num++
         }
       },
@@ -219,9 +328,13 @@
       },
       parseJson(str) {
         if (!str) {
-          return "";
+          return {};
         }
-        return JSON.parse(str);
+        try {
+          return JSON.parse(str);
+        } catch (e) {
+          return {};
+        }
       }
     },
     computed: {

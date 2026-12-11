@@ -1,5 +1,13 @@
 server:
   port: 8083
+spring:
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    password: ${REDIS_PASSWORD:}
+    connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
+    timeout: ${REDIS_COMMAND_TIMEOUT:2s}
 foro:
   db:
     database: foro-trade

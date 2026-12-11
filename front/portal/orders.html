@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的订单 · 坊市 Foro · 唐长安西市好物精选</title>
+  <link rel="shortcut icon" href="./favicon.ico">
+  <link rel="icon" type="image/x-icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./css/shop.css">
+  <link rel="stylesheet" href="./css/checkout.css?v=2.5">
+</head>
+
+<body>
+<div id="ordersApp" v-cloak>
+  <top></top>
+
+  <header class="f-header">
+    <div class="f-wrap">
+      <a class="f-logo" href="/"><img src="./img/logo.svg" alt="坊市 Foro"></a>
+      <form class="f-search" action="/search.html" method="get">
+        <input type="text" name="key" placeholder="搜索商品、品牌、分类">
+        <button type="submit">搜索</button>
+      </form>
+      <nav class="f-header-nav">
+        <a href="/">首页</a>
+        <a href="/search.html">全部商品</a>
+        <a href="/seckill.html">限时秒杀</a>
+        <a href="/orders.html" style="color:var(--brand);font-weight:600">我的订单</a>
+      </nav>
+      <a class="f-cart-link" href="/cart.html">我的购物车</a>
+    </div>
+  </header>
+
+  <main class="f-wrap" style="padding-bottom:40px">
+    <div class="f-crumb">
+      <a href="/">首页</a><span>/</span><span>我的订单</span>
+    </div>
+
+    <div class="f-page-head">
+      <h1>我的订单</h1>
+      <span>共 {{ total }} 笔订单</span>
+    </div>
+
+    <div class="o-toolbar">
+      <div class="o-tabs">
+        <button v-for="t in statusTabs" :key="String(t.value)"
+                type="button" class="o-tab"
+                :class="{ 'is-on': currentStatus === t.value }"
+                @click="switchStatus(t.value)">
+          {{ t.label }}
+        </button>
+      </div>
+      <button type="button" class="o-refresh" @click="loadOrders" :disabled="loading">
+        {{ loading ? "刷新中…" : "刷新订单" }}
+      </button>
+    </div>
+
+    <div class="o-empty" v-if="loading && orders.length === 0">
+      <p>正在加载您的订单记录…</p>
+    </div>
+
+    <div class="o-empty" v-else-if="!loading && orders.length === 0">
+      <p>{{ currentStatus === null ? "您还没有下单记录，去挑选心仪好物吧" : "当前筛选状态下暂无订单记录" }}</p>
+      <div class="o-empty-btns">
+        <a class="o-btn o-btn-ghost" href="/search.html">去逛逛全部商品</a>
+        <a class="o-btn o-btn-primary" href="/seckill.html">查看限时秒杀</a>
+      </div>
+    </div>
+
+    <section class="o-list" v-else>
+      <article class="o-card" v-for="o in orders" :key="o.id">
+        <div class="o-card-hd">
+          <span>订单号：<b>{{ o.id }}</b></span>
+          <span>下单时间：<b>{{ formatDate(o.createTime) }}</b></span>
+          <span>支付方式：<b>{{ paymentLabel(o.paymentType) }}</b></span>
+          <span class="o-badge" :class="'is-st-' + o.status">{{ statusLabel(o.status) }}</span>
+        </div>
+
+        <div class="o-card-items" v-if="o.details && o.details.length">
+          <div class="o-item" v-for="d in o.details" :key="d.id || d.itemId">
+            <img :src="d.image || './img/logo.svg'" alt="" @error="onImgError">
+            <div style="min-width:0">
+              <div class="o-item-title" :title="d.name">{{ d.name }}</div>
+              <div class="o-item-spec">
+                <span v-for="(v, k) in parseSpec(d.spec)" :key="k">{{ k }}：{{ v }}</span>
+              </div>
+            </div>
+            <div class="o-item-unit">¥{{ util.formatPrice(d.price) }} × {{ d.num }}</div>
+            <div class="o-item-sub">¥{{ util.formatPrice((d.price || 0) * (d.num || 1)) }}</div>
+          </div>
+        </div>
+
+        <div class="o-card-ft">
+          <div class="o-logistics">
+            <div v-if="o.logistics">
+              收货人：<b>{{ o.logistics.contact }}</b> {{ maskMobile(o.logistics.mobile) }}
+              · {{ o.logistics.province }}{{ o.logistics.city }}{{ o.logistics.town }}{{ o.logistics.street }}
+            </div>
+            <div v-if="o.logistics && o.logistics.logisticsNumber">
+              物流信息：<b>{{ o.logistics.logisticsCompany || "快递" }}</b> {{ o.logistics.logisticsNumber }}
+            </div>
+            <div v-if="o.status === 2 && o.payTime">付款时间：{{ formatDate(o.payTime) }}</div>
+            <div v-else-if="o.status === 5 && o.closeTime">关闭时间：{{ formatDate(o.closeTime) }}</div>
+            <div v-else-if="o.status === 1">{{ remainPayHint(o.createTime) }}</div>
+          </div>
+
+          <div class="o-actions">
+            <span class="o-sum">
+              {{ o.status === 1 ? "应付总额" : "订单总额" }}
+              <b>¥{{ util.formatPrice(o.totalFee) }}</b>
+            </span>
+
+            <template v-if="o.status === 1">
+              <button type="button" class="o-btn o-btn-danger"
+                      :disabled="actingId === o.id"
+                      @click="cancelOrder(o)">
+                {{ actingId === o.id ? "取消中…" : "取消订单" }}
+              </button>
+              <a class="o-btn o-btn-primary" :href="'/pay.html?id=' + o.id">立即付款</a>
+            </template>
+
+            <button v-if="o.status === 3" type="button" class="o-btn o-btn-primary"
+                    :disabled="actingId === o.id"
+                    @click="confirmOrder(o)">
+              {{ actingId === o.id ? "处理中…" : "确认收货" }}
+            </button>
+
+            <a v-if="o.status === 2 || o.status === 4 || o.status === 6"
+               class="o-btn o-btn-ghost" :href="'/paysuccess.html?orderId=' + o.id">
+              查看付款单
+            </a>
+
+            <a v-if="o.details && o.details.length"
+               class="o-btn o-btn-ghost" :href="'/order-confirm.html?id=' + o.details[0].itemId">
+              再次购买
+            </a>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <div class="o-pager-wrap" v-if="pages > 1">
+      <span>第 {{ pageNo }} / {{ pages }} 页</span>
+      <div class="f-pager">
+        <button type="button" @click="changePage(pageNo - 1)" :disabled="pageNo <= 1 || loading">‹</button>
+        <button type="button" @click="changePage(pageNo + 1)" :disabled="pageNo >= pages || loading">›</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="f-footer">
+    <div class="f-wrap">
+      <span>坊市 Foro · 唐长安西市</span>
+      <span>本页面为课程演示项目</span>
+    </div>
+  </footer>
+
+  <div class="o-toast" v-if="toast">{{ toast }}</div>
+</div>
+
+<script src="./js/vue.js"></script>
+<script src="./js/axios.min.js"></script>
+<script src="./js/common.js"></script>
+<script src="./js/top.js?v=2.5"></script>
+<script>
+  new Vue({
+    el: "#ordersApp",
+    data() {
+      return {
+        util,
+        statusTabs: [
+          { label: "全部订单", value: null },
+          { label: "待付款", value: 1 },
+          { label: "待发货", value: 2 },
+          { label: "待收货", value: 3 },
+          { label: "已完成", value: 4 },
+          { label: "已取消", value: 5 }
+        ],
+        currentStatus: null,
+        pageNo: 1,
+        pageSize: 10,
+        total: 0,
+        pages: 0,
+        orders: [],
+        loading: false,
+        actingId: null,
+        toast: ""
+      };
+    },
+    created() {
+      util.store.set("return-url", location.href);
+      if (!util.isLogin()) {
+        location.href = "/login.html";
+        return;
+      }
+      const st = util.getUrlParam("status");
+      if (st !== "" && !isNaN(Number(st))) {
+        this.currentStatus = Number(st);
+      }
+      this.loadOrders();
+    },
+    methods: {
+      loadOrders() {
+        this.loading = true;
+        const params = { pageNo: this.pageNo, pageSize: this.pageSize };
+        if (this.currentStatus !== null) {
+          params.status = this.currentStatus;
+        }
+        axios.get("/orders/my", { params })
+          .then(resp => {
+            this.total = Number((resp && resp.total) || 0);
+            this.pages = Number((resp && resp.pages) || 0);
+            this.orders = (resp && resp.list) || [];
+          })
+          .catch(err => {
+            const msg = (err.response && err.response.data && err.response.data.msg) || "加载订单失败，请刷新重试";
+            this.showToast(msg);
+          })
+          .finally(() => {
+            this.loading = false;
+          });
+      },
+      switchStatus(status) {
+        if (this.currentStatus === status) return;
+        this.currentStatus = status;
+        this.pageNo = 1;
+        this.loadOrders();
+      },
+      changePage(nextPage) {
+        if (nextPage < 1 || nextPage > this.pages) return;
+        this.pageNo = nextPage;
+        this.loadOrders();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+      cancelOrder(order) {
+        if (!confirm("确认取消订单 " + order.id + " 吗？取消后库存将自动释放。")) {
+          return;
+        }
+        this.actingId = order.id;
+        axios.put("/orders/" + order.id + "/cancel")
+          .then(() => {
+            this.showToast("订单已取消");
+            this.loadOrders();
+          })
+          .catch(err => {
+            const msg = (err.response && err.response.data && err.response.data.msg) || "取消订单失败";
+            this.showToast(msg);
+          })
+          .finally(() => {
+            this.actingId = null;
+          });
+      },
+      confirmOrder(order) {
+        if (!confirm("确认已收到该订单商品吗？")) {
+          return;
+        }
+        this.actingId = order.id;
+        axios.put("/orders/" + order.id + "/confirm")
+          .then(() => {
+            this.showToast("已确认收货");
+            this.loadOrders();
+          })
+          .catch(err => {
+            const msg = (err.response && err.response.data && err.response.data.msg) || "确认收货失败";
+            this.showToast(msg);
+          })
+          .finally(() => {
+            this.actingId = null;
+          });
+      },
+      statusLabel(st) {
+        const map = {
+          1: "待付款",
+          2: "已付款 · 待发货",
+          3: "已发货 · 待收货",
+          4: "交易成功",
+          5: "交易取消 · 已关闭",
+          6: "交易完成 · 已评价"
+        };
+        return map[st] || "未知状态";
+      },
+      paymentLabel(pt) {
+        if (pt === 1) return "支付宝支付";
+        if (pt === 2) return "微信支付";
+        if (pt === 3) return "余额支付";
+        return "其他";
+      },
+      formatDate(val) {
+        if (!val) return "—";
+        if (Array.isArray(val)) {
+          const pad = n => String(n || 0).padStart(2, "0");
+          return val[0] + "-" + pad(val[1]) + "-" + pad(val[2]) + " " + pad(val[3]) + ":" + pad(val[4]) + ":" + pad(val[5]);
+        }
+        return String(val).replace("T", " ").slice(0, 19);
+      },
+      remainPayHint(createTime) {
+        if (!createTime) return "请于 30 分钟内完成付款";
+        const ts = Array.isArray(createTime)
+          ? new Date(createTime[0], (createTime[1] || 1) - 1, createTime[2] || 1, createTime[3] || 0, createTime[4] || 0, createTime[5] || 0).getTime()
+          : new Date(String(createTime).trim().replace(" ", "T")).getTime();
+        if (isNaN(ts)) return "请于 30 分钟内完成付款";
+        const remain = ts + 30 * 60 * 1000 - Date.now();
+        if (remain <= 0) return "已超过 30 分钟付款时限，系统即将自动关闭";
+        const mins = Math.floor(remain / 60000);
+        return "请在 " + Math.max(mins, 1) + " 分钟内完成付款";
+      },
+      parseSpec(spec) {
+        if (!spec) return {};
+        try {
+          const obj = JSON.parse(spec);
+          return (obj && typeof obj === "object") ? obj : {};
+        } catch (e) {
+          return {};
+        }
+      },
+      maskMobile(mobile) {
+        if (!mobile) return "";
+        if (mobile.length < 11) return mobile;
+        return mobile.slice(0, 3) + "****" + mobile.slice(7, 11);
+      },
+      onImgError(e) {
+        e.target.onerror = null;
+        e.target.src = "./img/logo.svg";
+      },
+      showToast(msg) {
+        this.toast = msg;
+        setTimeout(() => {
+          if (this.toast === msg) this.toast = "";
+        }, 3200);
+      }
+    }
+  });
+</script>
+</body>
+
+</html>

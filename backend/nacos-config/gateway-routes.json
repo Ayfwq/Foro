@@ -40,6 +40,19 @@
     "filters": []
   },
   {
+    "id": "seckill-service",
+    "uri": "lb://trade-service",
+    "predicates": [
+      {
+        "name": "Path",
+        "args": {
+          "_genkey_0": "/seckill/**"
+        }
+      }
+    ],
+    "filters": []
+  },
+  {
     "id": "pay-service",
     "uri": "lb://pay-service",
     "predicates": [

@@ -11,16 +11,17 @@ import com.foro.cart.domain.po.Cart;
 import com.foro.cart.domain.vo.CartVO;
 import com.foro.cart.mapper.CartMapper;
 import com.foro.cart.service.ICartService;
+import com.foro.common.exception.BadRequestException;
 import com.foro.common.exception.BizIllegalException;
 import com.foro.common.utils.BeanUtils;
 import com.foro.common.utils.CollUtils;
 import com.foro.common.utils.UserContext;
-import io.seata.spring.annotation.GlobalTransactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,6 +48,12 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, Cart> implements IC
     public void addItem2Cart(CartFormDTO cartFormDTO) {
         // 1.获取登录用户
         Long userId = UserContext.getUser();
+        if (userId == null) {
+            throw new BadRequestException("请先登录");
+        }
+        if (cartFormDTO.getItemId() == null) {
+            throw new BadRequestException("商品id不能为空");
+        }
 
         // 2.判断是否已经存在
         if (checkItemExists(cartFormDTO.getItemId(), userId)) {
@@ -57,9 +64,22 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, Cart> implements IC
         // 2.2.不存在，判断是否超过购物车数量
         checkCartsFull(userId);
 
+        List<ItemDTO> items = itemClient.queryItemByIds(Collections.singletonList(cartFormDTO.getItemId()));
+        if (CollUtils.isEmpty(items) || !Integer.valueOf(1).equals(items.get(0).getStatus())) {
+            throw new BadRequestException("商品不存在或已下架");
+        }
+        ItemDTO item = items.get(0);
+
         // 3.新增购物车条目
         // 3.1.转换PO
         Cart cart = BeanUtils.copyBean(cartFormDTO, Cart.class);
+        cart.setName(item.getName());
+        cart.setPrice(item.getPrice());
+        cart.setImage(item.getImage());
+        if (StrUtil.isBlank(cart.getSpec())) {
+            cart.setSpec(StrUtil.isBlank(item.getSpec()) ? "{}" : item.getSpec());
+        }
+        cart.setNum(1);
         // 3.2.保存当前用户
         cart.setUserId(userId);
         // 3.3.保存到数据库
@@ -67,7 +87,6 @@ public class CartServiceImpl extends ServiceImpl<CartMapper, Cart> implements IC
     }
 
     @Override
-    @GlobalTransactional
     public List<CartVO> queryMyCarts() {
         // 1.查询我的购物车列表
         List<Cart> carts = lambdaQuery().eq(Cart::getUserId, UserContext.getUser()).list();

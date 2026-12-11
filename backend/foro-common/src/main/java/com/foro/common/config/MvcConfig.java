@@ -1,8 +1,10 @@
 package com.foro.common.config;
 
+import com.foro.common.advice.CommonExceptionAdvice;
 import com.foro.common.interceptors.UserInfoInterceptor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.web.servlet.DispatcherServlet;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -12,6 +14,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 //使用此注解配置当前配置类的生效环境为：存在DispatcherServlet类时生效。
 //因springmvc底层为DispatcherServlet，如不存在该类，则代表当前服务没有使用springmvc，使得该类不生效
 @ConditionalOnClass(DispatcherServlet.class)
+@Import(CommonExceptionAdvice.class)
 public class MvcConfig implements WebMvcConfigurer {
 
     @Override

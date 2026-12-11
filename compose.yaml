@@ -15,8 +15,10 @@ x-business-env: &business-env
   FORO_DB_HOST: mysql
   FORO_DB_UN: foro
   FORO_DB_PW: ${FORO_DB_PW:?Run deploy/prepare-local.ps1 first}
-  SEATA_ENABLED: "false"
-  JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m
+  SEATA_ENABLED: "true"
+  SEATA_ADDR: seata:8091
+  TZ: Asia/Shanghai
+  JAVA_TOOL_OPTIONS: -Xms64m -Xmx256m --add-opens=java.base/java.lang=ALL-UNNAMED
 
 x-mq-env: &mq-env
   RABBITMQ_HOST: rabbitmq
@@ -41,6 +43,8 @@ x-business-deps: &business-deps
     condition: service_healthy
   nacos-init:
     condition: service_completed_successfully
+  seata:
+    condition: service_healthy
 
 x-mq-deps: &mq-deps
   <<: *business-deps
@@ -50,7 +54,9 @@ x-mq-deps: &mq-deps
 services:
   mysql:
     image: mysql:8.4
+    command: ["--default-time-zone=+08:00"]
     environment:
+      TZ: Asia/Shanghai
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run deploy/prepare-local.ps1 first}
       MYSQL_USER: foro
       MYSQL_PASSWORD: ${FORO_DB_PW:?Run deploy/prepare-local.ps1 first}
@@ -74,6 +80,38 @@ services:
       timeout: 4s
       retries: 25
       start_period: 60s
+
+  seata:
+    image: seataio/seata-server:1.5.2
+    environment:
+      STORE_MODE: file
+      SEATA_PORT: 8091
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:7099:7091"
+      - "127.0.0.1:8091:8091"
+    volumes:
+      - seata-data:/seata-server/sessionStore
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8091"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 30s
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 18
+      start_period: 5s
 
   nacos:
     image: nacos/nacos-server:v2.5.1
@@ -139,7 +177,12 @@ services:
     environment:
       <<: [*business-env, *mq-env]
       APP_PORT: "8083"
-    depends_on: *mq-deps
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+    depends_on:
+      <<: *mq-deps
+      redis:
+        condition: service_healthy
 
   pay-service:
     <<: *java
@@ -191,6 +234,8 @@ services:
 
 volumes:
   mysql-data:
+  seata-data:
+  redis-data:
   nacos-data:
   rabbitmq-data:
   app-logs:
