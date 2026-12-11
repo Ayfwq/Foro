@@ -9,6 +9,10 @@ spring:
     connect-timeout: ${REDIS_CONNECT_TIMEOUT:2s}
     timeout: ${REDIS_COMMAND_TIMEOUT:2s}
 foro:
+  seckill:
+    warmup:
+      next-day-at: "${SECKILL_NEXT_DAY_WARMUP_AT:23:50}"
+      retry-delay-ms: ${SECKILL_WARMUP_RETRY_DELAY_MS:60000}
   db:
     database: foro-trade
   swagger:

@@ -25,11 +25,8 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 编排活动场次、商品分配、抢购资格校验、Redis 预占及数据库下单。
@@ -38,7 +35,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class SeckillServiceImpl implements ISeckillService {
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final ZoneId BUSINESS_ZONE = ZoneId.of(BUSINESS_TIME_ZONE);
     private static final Duration SESSION_DURATION = Duration.ofHours(1);
     private static final List<LocalTime> SESSION_TIMES = List.of(
             LocalTime.of(8, 0),
@@ -55,19 +52,19 @@ public class SeckillServiceImpl implements ISeckillService {
     private final ISeckillRedisService redisService;
 
     /**
-     * 按北京时间查询今日五个场次，补齐未初始化的场次，并返回商品与实时库存。
+     * 按北京时间查询今日五个场次，返回缓存商品与实时库存。
      */
     @Override
     public List<SeckillSessionDTO> getTodaySessions() {
-        LocalDate today = LocalDate.now(BUSINESS_ZONE);
-        Map<LocalTime, List<SeckillProductDTO>> sessionProducts = ensureSessionsInitialized(today);
+        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
+        LocalDate today = now.toLocalDate();
         List<SeckillSessionDTO> sessions = new ArrayList<>(SESSION_TIMES.size());
         for (LocalTime time : SESSION_TIMES) {
             SeckillSessionDTO session = new SeckillSessionDTO();
             session.setDate(today.toString());
             session.setTime(time.toString());
-            session.setStatus(status(time));
-            session.setProducts(sessionProducts.getOrDefault(time, Collections.emptyList()));
+            session.setStatus(status(today.atTime(time), now));
+            session.setProducts(redisService.getProducts(sessionKey(today, time)));
             sessions.add(session);
         }
         return sessions;
@@ -95,18 +92,21 @@ public class SeckillServiceImpl implements ISeckillService {
             throw new BadRequestException("秒杀场次无效");
         }
         LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
-        LocalDateTime startsAt = LocalDate.now(BUSINESS_ZONE).atTime(time);
+        LocalDate today = now.toLocalDate();
+        LocalDateTime startsAt = today.atTime(time);
         if (now.isBefore(startsAt) || !now.isBefore(startsAt.plus(SESSION_DURATION))) {
             throw new BadRequestException("当前场次尚未开始或已结束");
         }
 
-        String sessionKey = sessionKey(LocalDate.now(BUSINESS_ZONE), time);
-        Map<Long, SeckillProductDTO> products = getProductsForSession(sessionKey).stream()
-                .collect(Collectors.toMap(SeckillProductDTO::getId, product -> product));
-        SeckillProductDTO sessionProduct = products.get(form.getItemId());
-        if (sessionProduct == null) {
-            throw new BadRequestException("该商品不在当前秒杀场次");
+        String sessionKey = sessionKey(today, time);
+        List<SeckillProductDTO> products = redisService.getProducts(sessionKey);
+        if (products.isEmpty()) {
+            throw new BadRequestException("当前秒杀场次暂不可用");
         }
+        SeckillProductDTO sessionProduct = products.stream()
+                .filter(product -> form.getItemId().equals(product.getId()))
+                .findFirst()
+                .orElseThrow(() -> new BadRequestException("该商品不在当前秒杀场次"));
         List<ItemDTO> currentItems = itemClient.queryItemByIds(Collections.singletonList(form.getItemId()));
         if (CollectionUtils.isEmpty(currentItems) || currentItems.get(0).getStatus() == null || currentItems.get(0).getStatus() != 1) {
             throw new BadRequestException("商品已下架或库存不足");
@@ -116,7 +116,7 @@ public class SeckillServiceImpl implements ISeckillService {
             throw new BadRequestException("商品当前无法参加秒杀");
         }
 
-        long buyerTtl = Duration.between(now, LocalDate.now(BUSINESS_ZONE).plusDays(1).atStartOfDay()).getSeconds();
+        long buyerTtl = Duration.between(now, today.plusDays(1).atStartOfDay()).getSeconds();
         long reservation = redisService.reserve(sessionKey, form.getItemId(), userId, Math.max(buyerTtl, 1));
         if (reservation == 2) {
             throw new BadRequestException("每人每天限购一个秒杀商品");
@@ -160,31 +160,24 @@ public class SeckillServiceImpl implements ISeckillService {
     }
 
     /**
-     * 优先读取指定场次缓存，缺失时补齐当天场次后再读。
+     * 随机选品并补齐未开售场次。优先跨场次不重复，候选商品不足时允许跨场次复用。
      */
-    private List<SeckillProductDTO> getProductsForSession(String sessionKey) {
-        List<SeckillProductDTO> products = redisService.getProducts(sessionKey);
-        if (!products.isEmpty()) {
-            return products;
-        }
-        ensureSessionsInitialized(LocalDate.now(BUSINESS_ZONE));
-        return redisService.getProducts(sessionKey);
-    }
-
-    /**
-     * 读取已缓存场次，随机获取商品补齐缺失场次。优先跨场次不重复，候选商品不足时允许跨场次复用。
-     */
-    private Map<LocalTime, List<SeckillProductDTO>> ensureSessionsInitialized(LocalDate date) {
-        Map<LocalTime, List<SeckillProductDTO>> productsByTime = new LinkedHashMap<>();
+    @Override
+    public void warmUpSessions(LocalDate date) {
+        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
         List<LocalTime> missingTimes = new ArrayList<>();
         Set<Long> usedIds = new HashSet<>();
         for (LocalTime time : SESSION_TIMES) {
             String key = sessionKey(date, time);
             List<SeckillProductDTO> existing = redisService.getProducts(key);
             if (existing.isEmpty()) {
-                missingTimes.add(time);
+                LocalDateTime startsAt = date.atTime(time);
+                if (now.isBefore(startsAt)) {
+                    missingTimes.add(time);
+                } else if (now.isBefore(startsAt.plus(SESSION_DURATION))) {
+                    log.warn("开售中的秒杀场次缓存缺失，场次 {} 暂停抢购", key);
+                }
             } else {
-                productsByTime.put(time, existing);
                 for (SeckillProductDTO product : existing) {
                     if (product.getId() != null) {
                         usedIds.add(product.getId());
@@ -193,7 +186,7 @@ public class SeckillServiceImpl implements ISeckillService {
             }
         }
         if (missingTimes.isEmpty()) {
-            return productsByTime;
+            return;
         }
 
         int requestSize = Math.min(200, Math.max(SESSION_TIMES.size() * ITEMS_PER_SESSION,
@@ -215,6 +208,9 @@ public class SeckillServiceImpl implements ISeckillService {
             } else {
                 fallbackPool.add(dto);
             }
+        }
+        if (seenIds.size() < ITEMS_PER_SESSION) {
+            throw new BadRequestException("可参加秒杀的在售商品不足20件");
         }
 
         long sessionTtl = Math.max(Duration.between(LocalDateTime.now(BUSINESS_ZONE), date.plusDays(2).atStartOfDay()).getSeconds(), 3600);
@@ -241,10 +237,9 @@ public class SeckillServiceImpl implements ISeckillService {
                 }
             }
             String key = sessionKey(date, time);
-            redisService.initializeSession(key, sessionSlice, sessionTtl);
-            productsByTime.put(time, redisService.getProducts(key));
+            redisService.initializeSession(key, sessionSlice, sessionTtl,
+                    date.atTime(time).atZone(BUSINESS_ZONE).toEpochSecond());
         }
-        return productsByTime;
     }
 
     /**
@@ -269,9 +264,7 @@ public class SeckillServiceImpl implements ISeckillService {
     /**
      * 按北京时间判断待开始、进行中或已结束。开始时刻算进行中，结束时刻算已结束。
      */
-    private String status(LocalTime time) {
-        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
-        LocalDateTime start = LocalDate.now(BUSINESS_ZONE).atTime(time);
+    private String status(LocalDateTime start, LocalDateTime now) {
         if (now.isBefore(start)) {
             return "WAITING";
         }

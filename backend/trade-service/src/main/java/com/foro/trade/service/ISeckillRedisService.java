@@ -2,6 +2,7 @@ package com.foro.trade.service;
 
 import com.foro.trade.domain.dto.SeckillProductDTO;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -11,7 +12,13 @@ public interface ISeckillRedisService {
     /**
      * 通过 Lua 写入场次商品快照和库存 Hash，已初始化的场次保留当前库存。
      */
-    void initializeSession(String sessionKey, List<SeckillProductDTO> products, long ttlSeconds);
+    void initializeSession(String sessionKey, List<SeckillProductDTO> products, long ttlSeconds, long startsAtEpochSecond);
+
+    /** 尝试获取某个活动日期的预热锁。 */
+    boolean tryLockWarmup(LocalDate date, String token);
+
+    /** 仅在令牌匹配时释放预热锁。 */
+    void unlockWarmup(LocalDate date, String token);
 
     /**
      * 读取商品快照，用库存 Hash 的实时余量覆盖每件商品的库存。

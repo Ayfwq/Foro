@@ -11,6 +11,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,16 +33,31 @@ public class SeckillRedisServiceImpl implements ISeckillRedisService {
      * 通过 Lua 写入场次商品快照和库存 Hash，已初始化的场次保留当前库存。
      */
     @Override
-    public void initializeSession(String sessionKey, List<SeckillProductDTO> products, long ttlSeconds) {
+    public void initializeSession(String sessionKey, List<SeckillProductDTO> products, long ttlSeconds, long startsAtEpochSecond) {
         List<String> keys = List.of(metadataKey(sessionKey), stockKey(sessionKey));
         List<String> args = new ArrayList<>();
         args.add(toJson(products));
         args.add(String.valueOf(ttlSeconds));
+        args.add(String.valueOf(startsAtEpochSecond));
         for (SeckillProductDTO product : products) {
             args.add(String.valueOf(product.getId()));
-            args.add("10");
+            args.add(String.valueOf(product.getStock()));
         }
         redis.execute(scripts.getInitializeSession(), keys, args.toArray());
+    }
+
+    @Override
+    public boolean tryLockWarmup(LocalDate date, String token) {
+        return Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(warmupLockKey(date), token, Duration.ofMinutes(2)));
+    }
+
+    @Override
+    public void unlockWarmup(LocalDate date, String token) {
+        redis.execute(scripts.getUnlockWarmup(), List.of(warmupLockKey(date)), token);
+    }
+
+    private String warmupLockKey(LocalDate date) {
+        return PREFIX + "warmup:lock:" + date;
     }
 
     /**
@@ -56,6 +72,9 @@ public class SeckillRedisServiceImpl implements ISeckillRedisService {
         }
         List<SeckillProductDTO> products = readProducts(json);
         Map<Object, Object> stocks = redis.opsForHash().entries(stockKey(sessionKey));
+        if (stocks.isEmpty()) {
+            return Collections.emptyList();
+        }
         for (SeckillProductDTO product : products) {
             Object stock = stocks.get(String.valueOf(product.getId()));
             product.setStock(stock == null ? 0 : Integer.parseInt(stock.toString()));

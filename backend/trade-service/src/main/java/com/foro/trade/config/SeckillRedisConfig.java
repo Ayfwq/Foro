@@ -9,13 +9,13 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
 
 /**
- * 将四个秒杀 Lua 脚本注册到 Spring 容器，连接参数由 application.yaml 提供。
+ * 将秒杀 Lua 脚本注册到 Spring 容器，连接参数由 application.yaml 提供。
  */
 @Configuration(proxyBeanMethods = false)
 public class SeckillRedisConfig {
 
     /**
-     * 注册初始化、预占、释放和取消回补脚本，供 Redis 实现注入使用。
+     * 注册库存和预热锁脚本，供 Redis 实现注入使用。
      */
     @Bean
     public SeckillScripts seckillScripts() {
@@ -23,7 +23,8 @@ public class SeckillRedisConfig {
                 script("initialize-session"),
                 script("reserve"),
                 script("release"),
-                script("restore-canceled-order")
+                script("restore-canceled-order"),
+                script("unlock-warmup")
         );
     }
 
@@ -38,7 +39,7 @@ public class SeckillRedisConfig {
     }
 
     /**
-     * 保存四个脚本的引用，供 Redis 服务按用途查找。
+     * 保存脚本引用，供 Redis 服务按用途查找。
      */
     @Getter
     @RequiredArgsConstructor
@@ -47,5 +48,6 @@ public class SeckillRedisConfig {
         private final RedisScript<Long> reserve;
         private final RedisScript<Long> release;
         private final RedisScript<Long> restoreCanceledOrder;
+        private final RedisScript<Long> unlockWarmup;
     }
 }
