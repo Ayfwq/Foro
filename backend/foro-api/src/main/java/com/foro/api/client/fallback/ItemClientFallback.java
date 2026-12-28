@@ -3,6 +3,7 @@ package com.foro.api.client.fallback;
 import com.foro.api.client.ItemClient;
 import com.foro.api.dto.ItemDTO;
 import com.foro.api.dto.OrderDetailDTO;
+import com.foro.api.dto.SeckillAllocationDTO;
 import com.foro.common.exception.BizIllegalException;
 import com.foro.common.utils.CollUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,31 @@ public class ItemClientFallback implements FallbackFactory<ItemClient> {
 
             @Override
             public List<ItemDTO> queryRandomSeckillItems(int limit) {
+                throw new BizIllegalException(cause);
+            }
+
+            @Override
+            public List<ItemDTO> allocateSeckillStock(SeckillAllocationDTO request) {
+                throw new BizIllegalException(cause);
+            }
+
+            @Override
+            public void consumeSeckillStock(String sessionKey, long itemId, Long orderId) {
+                throw new BizIllegalException(cause);
+            }
+
+            @Override
+            public boolean restoreSeckillStock(String sessionKey, long itemId) {
+                throw new BizIllegalException(cause);
+            }
+
+            @Override
+            public List<String> findExpiredSeckillSessions() {
+                throw new BizIllegalException(cause);
+            }
+
+            @Override
+            public void settleSeckillStock(String sessionKey) {
                 throw new BizIllegalException(cause);
             }
 

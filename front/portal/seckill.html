@@ -152,7 +152,7 @@
       <div class="sk-modal-actions">
         <button type="button" @click="orderItem = null">再看看</button>
         <button class="sk-confirm" type="button" @click="submitOrder" :disabled="submitting || !selectedAddressId">
-          {{ submitting ? "正在提交…" : "确认下单" }}
+          {{ pendingId ? (submitting ? "排队中…" : "查询抢购结果") : (submitting ? "正在提交…" : "确认下单") }}
         </button>
       </div>
     </section>
@@ -186,7 +186,9 @@
         addrForm: { contact: "", mobile: "", province: "", city: "", town: "", street: "", notes: "", isDefault: 1 },
         error: "",
         message: "",
-        refreshTimer: null
+        refreshTimer: null,
+        resultTimer: null,
+        pendingId: sessionStorage.getItem("seckillPending")
       }
     },
     computed: {
@@ -199,11 +201,15 @@
     },
     created() {
       this.loadSessions();
-      if (util.isLogin()) this.loadAddresses();
+      if (util.isLogin()) {
+        this.loadAddresses();
+        if (this.pendingId) this.pollResult(this.pendingId);
+      }
       this.refreshTimer = setInterval(() => this.loadSessions(), 20000);
     },
     beforeDestroy() {
       clearInterval(this.refreshTimer);
+      clearTimeout(this.resultTimer);
     },
     methods: {
       loadSessions() {
@@ -341,7 +347,64 @@
         this.showAddrForm = false;
         this.orderItem = item;
       },
+      pollResult(id, attempt = 0) {
+        this.submitting = true;
+        const finish = () => {
+          sessionStorage.removeItem("seckillPending");
+          this.pendingId = null;
+          this.submitting = false;
+          this.orderItem = null;
+          this.loadSessions();
+        };
+        const wait = () => {
+          if (attempt >= 40) {
+            this.submitting = false;
+            this.notify("暂未确认结果，请到我的订单查看或刷新本页继续查询");
+            return;
+          }
+          this.resultTimer = setTimeout(() => this.pollResult(id, attempt + 1), Math.min(3000, 800 + attempt * 200));
+        };
+        axios.get("/seckill/result/" + encodeURIComponent(id))
+          .then(result => {
+            if (result.status === "PROCESSING") return wait();
+            finish();
+            if (result.status === "SUCCESS") location.href = "/pay.html?id=" + result.orderId;
+            else this.notify("下单失败，已释放抢购资格");
+          })
+          .catch(error => {
+            if (error.response && [400, 401, 403].includes(error.response.status)) {
+              finish();
+              this.notify("无法查询本次抢购，请登录后查看我的订单");
+            } else wait();
+          });
+      },
+      recoverMyResult(fallbackMessage) {
+        axios.get("/seckill/my-result")
+          .then(result => {
+            if (result && result.requestId && result.status === "PROCESSING") {
+              this.pendingId = result.requestId;
+              sessionStorage.setItem("seckillPending", this.pendingId);
+              this.notify("检测到您已有排队中的秒杀请求，正在查询结果");
+              this.pollResult(this.pendingId);
+            } else if (result && result.status === "SUCCESS" && result.orderId) {
+              location.href = "/pay.html?id=" + result.orderId;
+            } else {
+              this.orderItem = null;
+              this.notify(fallbackMessage);
+              this.loadSessions();
+              this.submitting = false;
+            }
+          })
+          .catch(() => {
+            this.orderItem = null;
+            this.notify(fallbackMessage);
+            this.loadSessions();
+            this.submitting = false;
+          });
+      },
       submitOrder() {
+        if (this.submitting) return;
+        if (this.pendingId) return this.pollResult(this.pendingId);
         if (!this.orderItem || !this.selectedAddressId) return;
         this.submitting = true;
         axios.post("/seckill/orders", {
@@ -350,16 +413,35 @@
           addressId: this.selectedAddressId,
           paymentType: this.paymentType
         })
-          .then(orderId => {
-            location.href = "/pay.html?id=" + orderId;
+          .then(result => {
+            if (!result || result.status !== "PROCESSING" || !result.requestId) {
+              if (result && result.status === "DUPLICATE") {
+                this.recoverMyResult(result.message || "每人每天限购一个秒杀商品");
+                return;
+              }
+              this.orderItem = null;
+              this.notify(result && result.message ? result.message : "秒杀下单失败，请刷新库存后重试");
+              this.loadSessions();
+              this.submitting = false;
+              return;
+            }
+            this.pendingId = result.requestId;
+            sessionStorage.setItem("seckillPending", this.pendingId);
+            this.notify("正在排队，下单成功后将自动跳转支付");
+            this.pollResult(this.pendingId);
           })
           .catch(error => {
+            const msg = error.response && error.response.data && error.response.data.msg
+              ? error.response.data.msg
+              : (error.response && error.response.data && error.response.data.message
+                ? error.response.data.message : "请求结果未确认，正在为您查询今日抢购状态");
+            if (!error.response || error.response.status >= 500) {
+              this.recoverMyResult(msg);
+              return;
+            }
             this.orderItem = null;
-            this.notify(error.response && error.response.data && error.response.data.msg
-              ? error.response.data.msg : "秒杀下单失败，请刷新库存后重试");
+            this.notify(msg);
             this.loadSessions();
-          })
-          .finally(() => {
             this.submitting = false;
           });
       },

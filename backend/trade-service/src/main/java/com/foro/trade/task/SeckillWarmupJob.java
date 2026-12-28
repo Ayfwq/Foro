@@ -1,5 +1,6 @@
 package com.foro.trade.task;
 
+import com.foro.api.client.ItemClient;
 import com.foro.trade.service.ISeckillRedisService;
 import com.foro.trade.service.ISeckillService;
 import lombok.extern.slf4j.Slf4j;
@@ -24,11 +25,13 @@ public class SeckillWarmupJob {
     private final ISeckillService seckillService;
     private final ISeckillRedisService redisService;
     private final LocalTime nextDayAt;
+    private final ItemClient itemClient;
 
-    public SeckillWarmupJob(ISeckillService seckillService, ISeckillRedisService redisService,
+    public SeckillWarmupJob(ISeckillService seckillService, ISeckillRedisService redisService, ItemClient itemClient,
                             @Value("${foro.seckill.warmup.next-day-at}") String nextDayAt) {
         this.seckillService = seckillService;
         this.redisService = redisService;
+        this.itemClient = itemClient;
         this.nextDayAt = LocalTime.parse(nextDayAt);
     }
 
@@ -42,6 +45,17 @@ public class SeckillWarmupJob {
             warmUpDate(now.toLocalDate().plusDays(1));
         }
         warmUpDate(now.toLocalDate());
+    }
+
+    @Scheduled(fixedDelayString = "${foro.seckill.warmup.retry-delay-ms}")
+    public void settleExpiredSessions() {
+        for (String sessionKey : itemClient.findExpiredSeckillSessions()) {
+            try {
+                itemClient.settleSeckillStock(sessionKey);
+            } catch (RuntimeException e) {
+                log.warn("秒杀场次 {} 结算失败，下一轮重试", sessionKey, e);
+            }
+        }
     }
 
     private void warmUpDate(LocalDate date) {

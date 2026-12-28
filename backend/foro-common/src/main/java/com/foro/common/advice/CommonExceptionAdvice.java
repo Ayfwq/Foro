@@ -28,8 +28,7 @@ public class CommonExceptionAdvice {
 
     @ExceptionHandler(CommonException.class)
     public Object handleBadRequestException(CommonException e) {
-        log.error("自定义异常 -> {} , 异常原因：{}  ",e.getClass().getName(), e.getMessage());
-        log.debug("", e);
+        log.warn("业务异常 -> {} , 异常原因：{}", e.getClass().getSimpleName(), e.getMessage());
         return processResponse(e);
     }
 

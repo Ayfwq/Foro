@@ -223,9 +223,19 @@ docker compose up -d --build --wait
 docker compose ps
 ```
 
+已有 MySQL 数据卷升级时，请在启动新版商品服务和交易服务前，用有建表权限的账户执行 `backend/sql/01-seckill-stock.sql`。新建数据卷会自动执行该脚本。升级请避开进行中的秒杀场次，旧库存缓存会保留到过期，旧订单仍可正常关单。
+
+### 秒杀异步下单
+
+网关鉴权后，`POST /seckill/orders` 接收原有的商品、场次、地址及支付类型。Redis Lua 原子预扣并保存待投递任务后返回 `{"requestId":"…","status":"PROCESSING","orderId":null}`。请求 ID 作为字符串处理。仅本人可以调用 `GET /seckill/result/{requestId}`，状态变为 `SUCCESS` 后再用 orderId 支付。失败为 `FAILED`。前端会在本标签页保留待查 ID，刷新后继续查询。首次请求超时且没有拿到请求 ID 时请核对我的订单。
+
+交易服务每 200 ms 领取最多 100 个任务并发送给 RabbitMQ。预占时使用场次库存 Hash 验证商品，消费者从该场次快照取价并校验收货地址。订单主键复用请求 ID，普通下单不走该队列。秒杀消费者以 4 并发配合数据库幂等日志处理，连续三次建单异常后死信消费者核对订单并以 Lua 补偿。未完成任务超时可重投，终态结果保留 48 小时。排队期间若活动已结束，库存服务会拒绝扣减。
+
+保留 Redis 持久化并避免淘汰处理中任务。若 Redis 数据丢失或 Seata 出现长时间未决事务，需要按订单、场次库存及事务日志对账。修改既有队列参数时需先处理存量消息。部署时同步更新交易服务和商城前端，旧前端期望直接返回订单号。
+
 准备脚本只修改副本里的数据库名，生成 `deploy/mysql-init/foro-*.sql`，并在缺少本地凭据时生成 `.env` 和 `.secrets/foro.jks`。这些文件只在本机保留。用户库采用 `hm-user.sql`，因为它同时包含用户表和地址表。资料中的 `user.sql` 只包含用户表。`nacos.sql` 是供 Nacos 使用外部 MySQL 时导入的旧表结构和角色数据。本 Compose 使用 Nacos 单机内置存储，由 `nacos-init` 发布仓库的配置和路由，因此无需导入 `nacos.sql`。
 
-启动后访问 [商城](http://localhost:18080)、[管理后台](http://localhost:18081) 或 [运营端](http://localhost:18082)。网关绑定在 `localhost:8080`，Nacos 控制台绑定在 `localhost:8848/nacos`，RabbitMQ 管理页绑定在 `localhost:15672`。这些入口用于本机开发。Seata 客户端在 Compose 中显式关闭，Sentinel 控制台没有部署。
+启动后访问 [商城](http://localhost:18080)、[管理后台](http://localhost:18081) 或 [运营端](http://localhost:18082)。网关绑定在 `localhost:8080`，Nacos 控制台绑定在 `localhost:8848/nacos`，RabbitMQ 管理页绑定在 `localhost:15672`。这些入口用于本机开发。Seata 客户端在 Compose 中已启用，Sentinel 控制台没有部署。
 
 首次部署时，MySQL 导入和 Nacos 配置发布可以并行。两者完成后才会启动业务服务，最后启动网关和 Nginx。可用 `docker compose logs mysql nacos-init` 查看初始化结果。课程 SQL 带有演示数据，限本地使用。MySQL、Nacos、RabbitMQ 的数据和 Java 服务的文件日志分别保存在命名卷中。Nginx 的配置与静态文件通过只读挂载提供。MySQL 已有卷不会自动重跑导入。`docker compose down` 会保留数据卷。再次拉起时会保留 Nacos 中现有的配置。确实要以仓库配置覆盖现有内容时，设置 `NACOS_REPLACE_CONFIGS=true` 后运行 `docker compose run --rm nacos-init`。
 
@@ -243,7 +253,7 @@ docker compose ps
 
 **后端（`backend/`）**
 
-1. **初始化数据库**：依次导入 `CloudLearn/hm-user.sql`、`hm-item.sql`、`hm-cart.sql`、`hm-trade.sql`、`hm-pay.sql`（导入时把库名 `hm-` 替换为 `foro-`），再执行 `backend/sql/00-seata-undo-log.sql` 补齐 Seata 的 `undo_log` 表。
+1. **初始化数据库**：依次导入 `CloudLearn/hm-user.sql`、`hm-item.sql`、`hm-cart.sql`、`hm-trade.sql`、`hm-pay.sql`（导入时把库名 `hm-` 替换为 `foro-`），再依次执行 `backend/sql/00-seata-undo-log.sql` 和 `backend/sql/01-seckill-stock.sql`。
    如果导入了原始演示数据，使用前请在本地为演示账号重设密码。
 2. **配置 Nacos**：在 `DEFAULT_GROUP` 下建立共享配置（数据源、日志、Swagger、Sentinel、Feign、Seata、RabbitMQ 连接）与 `gateway-routes.json` 路由表。
 3. **修改注册中心地址**：各服务 `bootstrap.yml` 中的 `spring.cloud.nacos.server-addr` 指向自己的 Nacos 实例。

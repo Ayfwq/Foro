@@ -1,5 +1,6 @@
 package com.foro.trade.service;
 
+import com.foro.trade.domain.dto.SeckillProductDTO;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.foro.common.domain.PageDTO;
 import com.foro.trade.domain.dto.OrderFormDTO;
@@ -19,7 +20,7 @@ public interface IOrderService extends IService<Order> {
 
     Long createOrder(OrderFormDTO orderFormDTO);
 
-    Long createSeckillOrder(Long itemId, Integer salePrice, Long addressId, Integer paymentType);
+    Long createSeckillOrder(Long requestId, String sessionKey, SeckillProductDTO product, Long addressId, Integer paymentType);
 
     void markOrderPaySuccess(Long orderId);
 

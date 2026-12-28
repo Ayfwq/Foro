@@ -65,6 +65,7 @@ services:
       - ./deploy/mysql-init:/seed:ro
       - ./deploy/mysql/init.sh:/docker-entrypoint-initdb.d/10-foro.sh:ro
       - ./backend/sql/00-seata-undo-log.sql:/foro/mysql/00-seata-undo-log.sql:ro
+      - ./backend/sql/01-seckill-stock.sql:/foro/mysql/01-seckill-stock.sql:ro
     healthcheck:
       test:
         - CMD-SHELL

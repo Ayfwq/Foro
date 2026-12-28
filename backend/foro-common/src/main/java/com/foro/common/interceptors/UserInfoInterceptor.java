@@ -19,7 +19,7 @@ public class UserInfoInterceptor implements HandlerInterceptor {
         //2.判断是否获取了用户，如果有，则存入ThreadLocal
         if (!StrUtil.isBlank(userInfo)) {
             UserContext.setUser(Long.valueOf(userInfo));
-            log.info("userId in interceptor: {}", UserContext.getUser());
+            log.debug("userId in interceptor: {}", UserContext.getUser());
         }
         //3.放行
         return true;

@@ -7,9 +7,13 @@ import com.foro.trade.config.SeckillRedisConfig.SeckillScripts;
 import com.foro.trade.domain.dto.SeckillProductDTO;
 import com.foro.trade.service.ISeckillRedisService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import com.foro.trade.domain.dto.SeckillOrderFormDTO;
+import com.foro.trade.domain.dto.SeckillResult;
+import com.foro.common.exception.BadRequestException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -22,8 +26,10 @@ import java.util.Map;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SeckillRedisServiceImpl implements ISeckillRedisService {
     private static final String PREFIX = "foro:seckill:";
+    private static final String ALLOCATED_PREFIX = PREFIX + "allocated:";
 
     private final StringRedisTemplate redis;
     private final ObjectMapper objectMapper;
@@ -62,15 +68,13 @@ public class SeckillRedisServiceImpl implements ISeckillRedisService {
 
     /**
      * 读取商品快照，用库存 Hash 的实时余量覆盖每件商品的库存。
-     * 读取商品快照，用库存 Hash 的实时余量覆盖每件商品的库存。
      */
     @Override
     public List<SeckillProductDTO> getProducts(String sessionKey) {
-        String json = redis.opsForValue().get(metadataKey(sessionKey));
-        if (json == null) {
-            return Collections.emptyList();
+        List<SeckillProductDTO> products = getSnapshot(sessionKey);
+        if (products.isEmpty()) {
+            return products;
         }
-        List<SeckillProductDTO> products = readProducts(json);
         Map<Object, Object> stocks = redis.opsForHash().entries(stockKey(sessionKey));
         if (stocks.isEmpty()) {
             return Collections.emptyList();
@@ -82,76 +86,76 @@ public class SeckillRedisServiceImpl implements ISeckillRedisService {
         return products;
     }
 
+    @Override
+    public List<SeckillProductDTO> getSnapshot(String sessionKey) {
+        String json = redis.opsForValue().get(metadataKey(sessionKey));
+        return json == null ? Collections.emptyList() : readProducts(json);
+    }
+
     /**
      * 原子预占一件库存并写入限购标记。1 为成功，2 为重复抢购，3 为售罄，-1 为场次或库存记录缺失。
      */
     @Override
-    public long reserve(String sessionKey, Long itemId, Long userId, long userTtlSeconds) {
-        String buyerKey = buyerKey(sessionKey.substring(0, 8), userId);
-        String token = sessionKey + "|" + itemId;
-        Long result = redis.execute(
-                scripts.getReserve(),
-                List.of(metadataKey(sessionKey), stockKey(sessionKey), buyerKey),
-                String.valueOf(itemId),
-                token,
-                String.valueOf(userTtlSeconds)
-        );
+    public long reserve(String session, SeckillOrderFormDTO form, Long userId, long ttl, String id) {
+        Long result = redis.execute(scripts.getReserve(),
+                List.of(metadataKey(session), stockKey(session), buyerKey(session.substring(0, 8), userId),
+                        jobKey(id), PENDING),
+                form.getItemId().toString(), id, String.valueOf(ttl), userId.toString(),
+                session, form.getAddressId().toString(), String.valueOf(form.getPaymentType() == null ? 3 : form.getPaymentType()));
         return result == null ? -1 : result;
     }
 
-    /**
-     * 下单异常时核对本次预占标记，匹配才回补活动库存并释放当天限购资格。
-     */
-    @Override
-    public void releaseReservation(String sessionKey, Long itemId, Long userId) {
-        String buyerKey = buyerKey(sessionKey.substring(0, 8), userId);
-        redis.execute(
-                scripts.getRelease(),
-                List.of(metadataKey(sessionKey), stockKey(sessionKey), buyerKey),
-                String.valueOf(itemId),
-                sessionKey + "|" + itemId
-        );
+    public static final String PENDING = PREFIX + "pending";
+
+    public static String jobKey(String id) {
+        return PREFIX + "job:" + id;
     }
 
-    /**
-     * 保存订单 ID 到场次和商品的映射，供订单取消时查找待回补的库存。
-     */
     @Override
-    public void rememberOrder(Long orderId, String sessionKey, Long itemId) {
-        String orderKey = PREFIX + "orders";
-        redis.opsForHash().put(orderKey, String.valueOf(orderId), sessionKey + "|" + itemId);
-        redis.expire(orderKey, Duration.ofDays(7));
-    }
-
-    /**
-     * 删除订单映射，让异常订单统一通过释放预占的路径回补活动库存。
-     */
-    @Override
-    public void forgetOrder(Long orderId) {
-        redis.opsForHash().delete(PREFIX + "orders", String.valueOf(orderId));
-    }
-
-    /**
-     * 根据订单映射回补活动库存。Lua 先删除映射再回补，并保留当天的限购标记。
-     */
-    @Override
-    public void restoreCanceledOrder(Long orderId) {
-        String orderKey = PREFIX + "orders";
-        Object value = redis.opsForHash().get(orderKey, String.valueOf(orderId));
-        if (value == null) {
-            return;
+    public SeckillResult result(String id, Long userId) {
+        Map<Object, Object> job = redis.opsForHash().entries(jobKey(id));
+        if (userId == null || !userId.toString().equals(job.get("user"))) {
+            throw new BadRequestException("抢购记录不存在或已过期");
         }
-        String[] parts = value.toString().split("\\|", 2);
-        if (parts.length != 2) {
-            redis.opsForHash().delete(orderKey, String.valueOf(orderId));
-            return;
+        String status = (String) job.get("status");
+        return new SeckillResult(id, status, "SUCCESS".equals(status) ? id : null);
+    }
+
+    @Override
+    public SeckillResult myResult(LocalDate date, Long userId) {
+        if (userId == null) {
+            throw new BadRequestException("请先登录后再查询抢购结果");
         }
-        redis.execute(
-                scripts.getRestoreCanceledOrder(),
-                List.of(stockKey(parts[0]), orderKey),
-                parts[1],
-                String.valueOf(orderId)
-        );
+        String requestId = redis.opsForValue().get(buyerKey(date.toString().replace("-", ""), userId));
+        if (requestId == null) {
+            return new SeckillResult(null, "NONE", null, "今日暂无抢购记录");
+        }
+        return result(requestId, userId);
+    }
+
+    public void finish(String id, String session, Long userId, Long itemId, boolean success) {
+        Long changed = redis.execute(scripts.getFinish(),
+                List.of(jobKey(id), buyerKey(session.substring(0, 8), userId), stockKey(session), PENDING),
+                id, success ? "SUCCESS" : "FAILED", itemId.toString(), String.valueOf(System.currentTimeMillis()));
+        if (!success && Long.valueOf(1L).equals(changed)) {
+            publishSoldOutClear(session, itemId);
+        }
+    }
+
+    @Override
+    public void restoreAllocatedOrder(Long orderId, String sessionKey, Long itemId) {
+        redis.execute(scripts.getRestoreAllocatedOrder(),
+                List.of(stockKey(sessionKey), ALLOCATED_PREFIX + "restored:" + sessionKey),
+                String.valueOf(itemId), String.valueOf(orderId));
+        publishSoldOutClear(sessionKey, itemId);
+    }
+
+    private void publishSoldOutClear(String sessionKey, Long itemId) {
+        try {
+            redis.convertAndSend(SeckillServiceImpl.SOLD_OUT_CLEAR_CHANNEL, sessionKey + "|" + itemId);
+        } catch (RuntimeException ex) {
+            log.warn("发布售罄缓存清理通知失败 {}|{}", sessionKey, itemId, ex);
+        }
     }
 
     /**
@@ -165,14 +169,14 @@ public class SeckillRedisServiceImpl implements ISeckillRedisService {
      * 生成场次商品快照的 String 键，Lua 用它判断场次是否初始化。
      */
     private String metadataKey(String sessionKey) {
-        return PREFIX + "session:" + sessionKey + ":products";
+        return ALLOCATED_PREFIX + "session:" + sessionKey + ":products";
     }
 
     /**
      * 生成场次库存 Hash 键。字段为商品 ID，值为本场余量。
      */
     private String stockKey(String sessionKey) {
-        return PREFIX + "session:" + sessionKey + ":stock";
+        return ALLOCATED_PREFIX + "session:" + sessionKey + ":stock";
     }
 
     /**

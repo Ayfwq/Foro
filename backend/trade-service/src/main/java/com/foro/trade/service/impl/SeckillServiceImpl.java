@@ -3,12 +3,14 @@ package com.foro.trade.service.impl;
 import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.foro.api.client.ItemClient;
 import com.foro.api.dto.ItemDTO;
+import com.foro.api.dto.SeckillAllocationDTO;
 import com.foro.common.exception.BadRequestException;
 import com.foro.common.utils.UserContext;
 import com.foro.trade.domain.dto.SeckillOrderFormDTO;
 import com.foro.trade.domain.dto.SeckillProductDTO;
 import com.foro.trade.domain.dto.SeckillSessionDTO;
-import com.foro.trade.service.IOrderService;
+import com.baomidou.mybatisplus.core.toolkit.IdWorker;
+import com.foro.trade.domain.dto.SeckillResult;
 import com.foro.trade.service.ISeckillRedisService;
 import com.foro.trade.service.ISeckillService;
 import lombok.RequiredArgsConstructor;
@@ -23,10 +25,11 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * 编排活动场次、商品分配、抢购资格校验、Redis 预占及数据库下单。
@@ -35,6 +38,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 @Slf4j
 public class SeckillServiceImpl implements ISeckillService {
+    public static final String SOLD_OUT_CLEAR_CHANNEL = "foro:seckill:soldout:clear";
+    private static final long SOLD_OUT_TTL_MS = 5_000L;
     private static final ZoneId BUSINESS_ZONE = ZoneId.of(BUSINESS_TIME_ZONE);
     private static final Duration SESSION_DURATION = Duration.ofHours(1);
     private static final List<LocalTime> SESSION_TIMES = List.of(
@@ -42,14 +47,13 @@ public class SeckillServiceImpl implements ISeckillService {
             LocalTime.of(12, 0),
             LocalTime.of(18, 0),
             LocalTime.of(20, 0),
-            LocalTime.of(22, 0)
-    );
-    private static final long STOCK_PER_ITEM = 10;
+            LocalTime.of(22, 0));
+    private static final int STOCK_PER_ITEM = 10;
     private static final int ITEMS_PER_SESSION = 20;
 
     private final ItemClient itemClient;
-    private final IOrderService orderService;
     private final ISeckillRedisService redisService;
+    private final ConcurrentHashMap<String, Long> soldOutUntil = new ConcurrentHashMap<>();
 
     /**
      * 按北京时间查询今日五个场次，返回缓存商品与实时库存。
@@ -71,10 +75,14 @@ public class SeckillServiceImpl implements ISeckillService {
     }
 
     /**
-     * 校验用户、场次和商品，先在 Redis 预占，再调用订单服务创建订单；下单异常时尝试释放预占。
+     * 校验用户、场次和商品，原子写入预占与待投递任务，返回受理凭证。
      */
     @Override
-    public Long createOrder(SeckillOrderFormDTO form) {
+    public SeckillResult createOrder(SeckillOrderFormDTO form) {
+        return createOrder(form, LocalDateTime.now(BUSINESS_ZONE));
+    }
+
+    SeckillResult createOrder(SeckillOrderFormDTO form, LocalDateTime now) {
         Long userId = UserContext.getUser();
         if (userId == null) {
             throw new BadRequestException("请先登录后再参加秒杀");
@@ -91,7 +99,6 @@ public class SeckillServiceImpl implements ISeckillService {
         if (!SESSION_TIMES.contains(time)) {
             throw new BadRequestException("秒杀场次无效");
         }
-        LocalDateTime now = LocalDateTime.now(BUSINESS_ZONE);
         LocalDate today = now.toLocalDate();
         LocalDateTime startsAt = today.atTime(time);
         if (now.isBefore(startsAt) || !now.isBefore(startsAt.plus(SESSION_DURATION))) {
@@ -99,64 +106,51 @@ public class SeckillServiceImpl implements ISeckillService {
         }
 
         String sessionKey = sessionKey(today, time);
-        List<SeckillProductDTO> products = redisService.getProducts(sessionKey);
-        if (products.isEmpty()) {
-            throw new BadRequestException("当前秒杀场次暂不可用");
+        if (isSoldOut(sessionKey, form.getItemId())) {
+            return new SeckillResult(null, "SOLD_OUT", null, "该商品本场秒杀已售罄");
         }
-        SeckillProductDTO sessionProduct = products.stream()
-                .filter(product -> form.getItemId().equals(product.getId()))
-                .findFirst()
-                .orElseThrow(() -> new BadRequestException("该商品不在当前秒杀场次"));
-        List<ItemDTO> currentItems = itemClient.queryItemByIds(Collections.singletonList(form.getItemId()));
-        if (CollectionUtils.isEmpty(currentItems) || currentItems.get(0).getStatus() == null || currentItems.get(0).getStatus() != 1) {
-            throw new BadRequestException("商品已下架或库存不足");
-        }
-        ItemDTO item = currentItems.get(0);
-        if (item.getPrice() == null || item.getPrice() <= 0) {
-            throw new BadRequestException("商品当前无法参加秒杀");
-        }
-
+        String requestId = IdWorker.getIdStr();
         long buyerTtl = Duration.between(now, today.plusDays(1).atStartOfDay()).getSeconds();
-        long reservation = redisService.reserve(sessionKey, form.getItemId(), userId, Math.max(buyerTtl, 1));
+        long reservation = redisService.reserve(sessionKey, form, userId, Math.max(buyerTtl, 1), requestId);
         if (reservation == 2) {
-            throw new BadRequestException("每人每天限购一个秒杀商品");
+            return new SeckillResult(null, "DUPLICATE", null, "每人每天限购一个秒杀商品");
         }
         if (reservation == 3) {
-            throw new BadRequestException("该商品本场秒杀已售罄");
+            markSoldOut(sessionKey, form.getItemId());
+            return new SeckillResult(null, "SOLD_OUT", null, "该商品本场秒杀已售罄");
         }
         if (reservation != 1) {
             throw new BadRequestException("秒杀场次数据已过期，请刷新页面");
         }
 
-        int salePrice = sessionProduct.getSalePrice() != null
-                ? sessionProduct.getSalePrice()
-                : (int) (((long) item.getPrice() * 9 + 5) / 10);
-        Long orderId = null;
-        try {
-            orderId = orderService.createSeckillOrder(
-                    form.getItemId(),
-                    salePrice,
-                    form.getAddressId(),
-                    form.getPaymentType() == null ? 3 : form.getPaymentType()
-            );
-            redisService.rememberOrder(orderId, sessionKey, form.getItemId());
-            return orderId;
-        } catch (RuntimeException e) {
-            if (orderId != null) {
-                try {
-                    redisService.forgetOrder(orderId);
-                    orderService.cancelOrder(orderId);
-                } catch (RuntimeException cancelError) {
-                    log.error("秒杀订单补偿关闭失败，订单号：{}", orderId, cancelError);
-                }
-            }
-            try {
-                redisService.releaseReservation(sessionKey, form.getItemId(), userId);
-            } catch (RuntimeException releaseError) {
-                log.error("秒杀库存回补失败，商品：{}", form.getItemId(), releaseError);
-            }
-            throw e;
+        return new SeckillResult(requestId, "PROCESSING", null);
+    }
+
+    public void clearSoldOut(String sessionKey, Long itemId) {
+        if (sessionKey != null && itemId != null) {
+            soldOutUntil.remove(soldOutKey(sessionKey, itemId));
         }
+    }
+
+    private boolean isSoldOut(String sessionKey, Long itemId) {
+        String key = soldOutKey(sessionKey, itemId);
+        Long expireAt = soldOutUntil.get(key);
+        if (expireAt == null) {
+            return false;
+        }
+        if (System.currentTimeMillis() < expireAt) {
+            return true;
+        }
+        soldOutUntil.remove(key, expireAt);
+        return false;
+    }
+
+    private void markSoldOut(String sessionKey, Long itemId) {
+        soldOutUntil.put(soldOutKey(sessionKey, itemId), System.currentTimeMillis() + SOLD_OUT_TTL_MS);
+    }
+
+    private String soldOutKey(String sessionKey, Long itemId) {
+        return sessionKey + "|" + itemId;
     }
 
     /**
@@ -192,8 +186,8 @@ public class SeckillServiceImpl implements ISeckillService {
         int requestSize = Math.min(200, Math.max(SESSION_TIMES.size() * ITEMS_PER_SESSION,
                 missingTimes.size() * ITEMS_PER_SESSION + usedIds.size()));
         List<ItemDTO> rawItems = itemClient.queryRandomSeckillItems(requestSize);
-        if (CollectionUtils.isEmpty(rawItems) || rawItems.size() < ITEMS_PER_SESSION) {
-            throw new BadRequestException("可参加秒杀的在售商品不足20件");
+        if (CollectionUtils.isEmpty(rawItems)) {
+            rawItems = List.of();
         }
         List<SeckillProductDTO> freshPool = new ArrayList<>();
         List<SeckillProductDTO> fallbackPool = new ArrayList<>();
@@ -208,9 +202,6 @@ public class SeckillServiceImpl implements ISeckillService {
             } else {
                 fallbackPool.add(dto);
             }
-        }
-        if (seenIds.size() < ITEMS_PER_SESSION) {
-            throw new BadRequestException("可参加秒杀的在售商品不足20件");
         }
 
         long sessionTtl = Math.max(Duration.between(LocalDateTime.now(BUSINESS_ZONE), date.plusDays(2).atStartOfDay()).getSeconds(), 3600);
@@ -237,8 +228,19 @@ public class SeckillServiceImpl implements ISeckillService {
                 }
             }
             String key = sessionKey(date, time);
-            redisService.initializeSession(key, sessionSlice, sessionTtl,
-                    date.atTime(time).atZone(BUSINESS_ZONE).toEpochSecond());
+            long startsAt = date.atTime(time).atZone(BUSINESS_ZONE).toEpochSecond();
+            SeckillAllocationDTO request = new SeckillAllocationDTO();
+            request.setSessionKey(key);
+            request.setStartsAt(startsAt);
+            request.setEndsAt(startsAt + SESSION_DURATION.getSeconds());
+            request.setQuantity(STOCK_PER_ITEM);
+            request.setItemIds(sessionSlice.stream().map(SeckillProductDTO::getId).collect(Collectors.toList()));
+            List<ItemDTO> allocated = itemClient.allocateSeckillStock(request);
+            if (!allocated.isEmpty()) {
+                List<SeckillProductDTO> products = allocated.stream().map(this::toSeckillProduct)
+                        .collect(Collectors.toList());
+                redisService.initializeSession(key, products, sessionTtl, startsAt);
+            }
         }
     }
 
@@ -250,7 +252,7 @@ public class SeckillServiceImpl implements ISeckillService {
         BeanUtils.copyProperties(item, product);
         product.setOriginalPrice(item.getPrice());
         product.setSalePrice((int) (((long) item.getPrice() * 9 + 5) / 10));
-        product.setStock((int) STOCK_PER_ITEM);
+        product.setStock(item.getStock());
         return product;
     }
 

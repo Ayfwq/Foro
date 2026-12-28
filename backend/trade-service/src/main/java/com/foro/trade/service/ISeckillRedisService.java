@@ -2,6 +2,8 @@ package com.foro.trade.service;
 
 import com.foro.trade.domain.dto.SeckillProductDTO;
 
+import com.foro.trade.domain.dto.SeckillOrderFormDTO;
+import com.foro.trade.domain.dto.SeckillResult;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -25,28 +27,18 @@ public interface ISeckillRedisService {
      */
     List<SeckillProductDTO> getProducts(String sessionKey);
 
+    List<SeckillProductDTO> getSnapshot(String sessionKey);
+
     /**
      * 原子预占一件库存并写入限购标记。1 为成功，2 为重复抢购，3 为售罄，-1 为场次或库存记录缺失。
      */
-    long reserve(String sessionKey, Long itemId, Long userId, long userTtlSeconds);
+    long reserve(String sessionKey, SeckillOrderFormDTO form, Long userId, long ttl, String requestId);
 
-    /**
-     * 下单异常时核对本次预占标记，匹配才回补活动库存并释放当天限购资格。
-     */
-    void releaseReservation(String sessionKey, Long itemId, Long userId);
+    SeckillResult result(String requestId, Long userId);
 
-    /**
-     * 保存订单 ID 到场次和商品的映射，供订单取消时查找待回补的库存。
-     */
-    void rememberOrder(Long orderId, String sessionKey, Long itemId);
+    /** 查询用户在指定活动日期的抢购记录（用于客户端超时丢失 requestId 后的结果找回）。 */
+    SeckillResult myResult(LocalDate date, Long userId);
 
-    /**
-     * 删除订单映射，让异常订单统一通过释放预占的路径回补活动库存。
-     */
-    void forgetOrder(Long orderId);
-
-    /**
-     * 根据订单映射回补活动库存。Lua 先删除映射再回补，并保留当天的限购标记。
-     */
-    void restoreCanceledOrder(Long orderId);
+    /** 活动订单关单提交后，幂等恢复该场次的一件库存。 */
+    void restoreAllocatedOrder(Long orderId, String sessionKey, Long itemId);
 }

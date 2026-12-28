@@ -15,6 +15,7 @@ for database in user item cart trade pay; do
     mysql --user=root --default-character-set=utf8mb4 < "/seed/foro-$database.sql"
 done
 mysql --user=root < /foro/mysql/00-seata-undo-log.sql
+mysql --user=root < /foro/mysql/01-seckill-stock.sql
 
 # MYSQL_USER/MYSQL_PASSWORD create the account before this script runs.
 mysql --user=root <<'SQL'

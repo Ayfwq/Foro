@@ -1,7 +1,7 @@
 logging:
   level:
     root: info
-    com.foro: debug
+    com.foro: info
   # 相对路径落在各服务启动时的工作目录下，避免硬编码盘符导致的路径错误
   file:
     name: logs/${spring.application.name}.log

@@ -17,18 +17,23 @@ import com.foro.common.utils.CollUtils;
 import com.foro.common.utils.UserContext;
 import com.foro.trade.constants.MQConstants;
 import com.foro.trade.domain.dto.OrderFormDTO;
+import com.foro.trade.domain.dto.SeckillProductDTO;
 import com.foro.trade.domain.po.Order;
 import com.foro.trade.domain.po.OrderDetail;
 import com.foro.trade.domain.po.OrderLogistics;
 import com.foro.trade.domain.vo.MyOrderVO;
 import com.foro.trade.mapper.OrderDetailMapper;
 import com.foro.trade.mapper.OrderMapper;
+import com.foro.trade.mapper.SeckillOrderMapper;
 import com.foro.trade.service.IOrderDetailService;
 import com.foro.trade.service.IOrderLogisticsService;
 import com.foro.trade.service.IOrderService;
 import com.foro.trade.service.ISeckillRedisService;
 import feign.FeignException;
 import io.seata.spring.annotation.GlobalTransactional;
+import io.seata.tm.api.transaction.TransactionHookAdapter;
+import io.seata.tm.api.transaction.TransactionHookManager;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
@@ -52,6 +57,7 @@ import java.util.stream.Collectors;
  * @since 2023-05-05
  */
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements IOrderService {
 
@@ -66,6 +72,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private final OrderDetailMapper orderDetailMapper;
     private final IOrderLogisticsService logisticsService;
     private final ISeckillRedisService seckillRedisService;
+    private final SeckillOrderMapper seckillOrderMapper;
 
     private static final int ORDER_PAY_TIMEOUT_MILLIS = 30 * 60 * 1000;
 
@@ -73,23 +80,26 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @GlobalTransactional
     public Long createOrder(OrderFormDTO orderFormDTO) {
         boolean clearCart = !Boolean.FALSE.equals(orderFormDTO.getClearCart());
-        return createOrder(orderFormDTO, null, clearCart);
+        return createOrder(orderFormDTO, null, null, clearCart, null);
     }
 
     @Override
-    @GlobalTransactional
-    public Long createSeckillOrder(Long itemId, Integer salePrice, Long addressId, Integer paymentType) {
+    @Transactional
+    public Long createSeckillOrder(Long requestId, String sessionKey, SeckillProductDTO product, Long addressId, Integer paymentType) {
         OrderFormDTO form = new OrderFormDTO();
         form.setAddressId(addressId);
         form.setPaymentType(paymentType);
         OrderDetailDTO detail = new OrderDetailDTO();
-        detail.setItemId(itemId);
+        detail.setItemId(product.getId());
         detail.setNum(1);
         form.setDetails(List.of(detail));
-        return createOrder(form, Map.of(itemId, salePrice), false);
+        ItemDTO snapshot = BeanUtils.copyBean(product, ItemDTO.class);
+        snapshot.setPrice(product.getSalePrice());
+        snapshot.setStatus(1);
+        return createOrder(form, sessionKey, snapshot, false, requestId);
     }
 
-    private Long createOrder(OrderFormDTO orderFormDTO, Map<Long, Integer> priceOverrides, boolean clearCart) {
+    private Long createOrder(OrderFormDTO orderFormDTO, String sessionKey, ItemDTO snapshot, boolean clearCart, Long requestId) {
         Long userId = UserContext.getUser();
         if (userId == null) {
             throw new BadRequestException("请先登录");
@@ -115,7 +125,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         Set<Long> itemIds = itemNumMap.keySet();
 
         // 1.3.查询商品并校验状态
-        List<ItemDTO> items = itemClient.queryItemByIds(itemIds);
+        List<ItemDTO> items = snapshot == null ? itemClient.queryItemByIds(itemIds) : List.of(snapshot);
         if (items == null || items.size() < itemIds.size()) {
             throw new BadRequestException("部分商品不存在");
         }
@@ -131,11 +141,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         // 1.4.基于商品价格、购买数量计算商品总价：totalFee
         int total = 0;
         for (ItemDTO item : items) {
-            int itemPrice = priceOverrides == null ? item.getPrice() : priceOverrides.getOrDefault(item.getId(), item.getPrice());
+            int itemPrice = item.getPrice();
             total += itemPrice * itemNumMap.get(item.getId());
         }
         LocalDateTime now = LocalDateTime.now();
         Order order = new Order();
+        // 秒杀重投复用订单主键，普通下单仍由 MyBatis-Plus 生成。
+        order.setId(requestId);
         order.setTotalFee(total);
         order.setPaymentType(orderFormDTO.getPaymentType() == null ? 3 : orderFormDTO.getPaymentType());
         order.setUserId(userId);
@@ -145,7 +157,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         save(order);
 
         // 2.保存订单详情
-        List<OrderDetail> details = buildDetails(order.getId(), items, itemNumMap, priceOverrides);
+        List<OrderDetail> details = buildDetails(order.getId(), items, itemNumMap);
         detailService.saveBatch(details);
 
         // 2.1.校验并保存收货地址
@@ -175,7 +187,12 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
 
         // 4.扣减库存
         try {
-            itemClient.deductStock(normalizedDetails);
+            if (sessionKey == null) {
+                itemClient.deductStock(normalizedDetails);
+            } else {
+                itemClient.consumeSeckillStock(sessionKey, snapshot.getId(), order.getId());
+                seckillOrderMapper.insert(order.getId(), sessionKey);
+            }
         } catch (FeignException e) {
             throw new BadRequestException(extractFeignMessage(e, "库存不足！"), e);
         } catch (Exception e) {
@@ -227,13 +244,33 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         // 2.恢复库存
         List<OrderDetail> orderDetails = orderDetailMapper.selectList(new LambdaQueryWrapper<OrderDetail>()
                 .eq(OrderDetail::getOrderId, orderId));
+        String sessionKey = seckillOrderMapper.findSession(orderId);
+        if (sessionKey != null) {
+            Long itemId = orderDetails.get(0).getItemId();
+            if (itemClient.restoreSeckillStock(sessionKey, itemId)) {
+                afterCancelCommit(orderId, () -> seckillRedisService.restoreAllocatedOrder(orderId, sessionKey, itemId));
+            }
+            return;
+        }
         for (OrderDetail orderDetail : orderDetails) {
             OrderDetailDTO item = new OrderDetailDTO();
             item.setItemId(orderDetail.getItemId());
             item.setNum(orderDetail.getNum());
             itemClient.recoverStock(item);
         }
-        seckillRedisService.restoreCanceledOrder(orderId);
+    }
+
+    private void afterCancelCommit(Long orderId, Runnable restoreRedis) {
+        TransactionHookManager.registerHook(new TransactionHookAdapter() {
+            @Override
+            public void afterCommit() {
+                try {
+                    restoreRedis.run();
+                } catch (RuntimeException e) {
+                    log.error("订单已关闭但活动缓存库存回补失败，订单号 {}", orderId, e);
+                }
+            }
+        });
     }
 
     @Override
@@ -327,13 +364,13 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         return fallback;
     }
 
-    private List<OrderDetail> buildDetails(Long orderId, List<ItemDTO> items, Map<Long, Integer> numMap, Map<Long, Integer> priceOverrides) {
+    private List<OrderDetail> buildDetails(Long orderId, List<ItemDTO> items, Map<Long, Integer> numMap) {
         List<OrderDetail> details = new ArrayList<>(items.size());
         for (ItemDTO item : items) {
             OrderDetail detail = new OrderDetail();
             detail.setName(item.getName());
             detail.setSpec(item.getSpec());
-            detail.setPrice(priceOverrides == null ? item.getPrice() : priceOverrides.getOrDefault(item.getId(), item.getPrice()));
+            detail.setPrice(item.getPrice());
             detail.setNum(numMap.get(item.getId()));
             detail.setItemId(item.getId());
             detail.setImage(item.getImage());

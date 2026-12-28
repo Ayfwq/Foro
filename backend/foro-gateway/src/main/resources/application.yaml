@@ -1,6 +1,21 @@
 server:
   port: 8080
+spring:
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 5000
+        response-timeout: 20s
+        pool:
+          type: fixed
+          max-connections: 1000
+          acquire-timeout: 15000
+          max-idle-time: 15s
 foro:
+  seckill:
+    max-inflight: ${SECKILL_MAX_INFLIGHT:1000}
+    sold-out-ttl-ms: ${SECKILL_SOLD_OUT_TTL_MS:5000}
+    user-cooldown-ms: ${SECKILL_USER_COOLDOWN_MS:300}
   jwt:
     location: ${FORO_JWT_KEYSTORE}
     alias: ${FORO_JWT_ALIAS:foro}

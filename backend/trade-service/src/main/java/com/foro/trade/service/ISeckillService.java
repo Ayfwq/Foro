@@ -1,6 +1,7 @@
 package com.foro.trade.service;
 
 import com.foro.trade.domain.dto.SeckillOrderFormDTO;
+import com.foro.trade.domain.dto.SeckillResult;
 import com.foro.trade.domain.dto.SeckillSessionDTO;
 
 import java.time.LocalDate;
@@ -23,7 +24,7 @@ public interface ISeckillService {
     void warmUpSessions(LocalDate date);
 
     /**
-     * 校验用户、场次和商品，先在 Redis 预占，再调用订单服务创建订单；下单异常时尝试释放预占。
+     * 校验用户、场次和商品，在 Redis 预占并记录异步任务。
      */
-    Long createOrder(SeckillOrderFormDTO form);
+    SeckillResult createOrder(SeckillOrderFormDTO form);
 }

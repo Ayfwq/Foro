@@ -8,13 +8,32 @@ import cn.hutool.jwt.signers.JWTSignerUtil;
 import com.foro.common.exception.UnauthorizedException;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Date;
+import java.util.HexFormat;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class JwtTool {
+    private static final long TOKEN_CACHE_TTL_MS = 30_000L;
+    private static final int TOKEN_CACHE_MAX_SIZE = 50_000;
+
     private final JWTSigner jwtSigner;
+    private final ConcurrentHashMap<String, CachedUser> tokenCache = new ConcurrentHashMap<>();
+
+    private static final class CachedUser {
+        final Long userId;
+        final long expireAtMs;
+
+        CachedUser(Long userId, long expireAtMs) {
+            this.userId = userId;
+            this.expireAtMs = expireAtMs;
+        }
+    }
 
     public JwtTool(KeyPair keyPair) {
         this.jwtSigner = JWTSignerUtil.createSigner("rs256", keyPair);
@@ -47,6 +66,15 @@ public class JwtTool {
         if (token == null) {
             throw new UnauthorizedException("未登录");
         }
+        String cacheKey = sha256Hex(token);
+        long now = System.currentTimeMillis();
+        CachedUser cached = tokenCache.get(cacheKey);
+        if (cached != null) {
+            if (now < cached.expireAtMs) {
+                return cached.userId;
+            }
+            tokenCache.remove(cacheKey, cached);
+        }
         // 2.校验并解析jwt
         JWT jwt;
         try {
@@ -72,12 +100,35 @@ public class JwtTool {
             throw new UnauthorizedException("无效的token");
         }
 
-        // 5.数据解析
+        // 5.数据解析并写入短期摘要缓存
+        Long userId;
         try {
-           return Long.valueOf(userPayload.toString());
+            userId = Long.valueOf(userPayload.toString());
         } catch (RuntimeException e) {
             // 数据格式有误
             throw new UnauthorizedException("无效的token");
+        }
+        Date exp = jwt.getPayloads().getDate("exp");
+        long jwtExpMs = exp == null ? now + TOKEN_CACHE_TTL_MS : exp.getTime();
+        long cacheExpMs = Math.min(now + TOKEN_CACHE_TTL_MS, jwtExpMs);
+        if (cacheExpMs > now) {
+            if (tokenCache.size() >= TOKEN_CACHE_MAX_SIZE) {
+                tokenCache.entrySet().removeIf(entry -> entry.getValue().expireAtMs <= now);
+                if (tokenCache.size() >= TOKEN_CACHE_MAX_SIZE) {
+                    tokenCache.clear();
+                }
+            }
+            tokenCache.put(cacheKey, new CachedUser(userId, cacheExpMs));
+        }
+        return userId;
+    }
+
+    private String sha256Hex(String value) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(md.digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
         }
     }
 }
